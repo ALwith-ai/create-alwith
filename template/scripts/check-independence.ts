@@ -7,11 +7,13 @@ import { join, resolve } from "node:path"
 
 const root = resolve(import.meta.dirname, "..")
 const failures: string[] = []
-const forbidden = [/\/Projects\/ALwith\b/, /"(file|link|workspace):/, /\.\.\/alwith-/]
+const forbidden = [/\/Projects\/ALwith\b/, /\.\.\/alwith-/]
+// A dependency specifier only means something in a manifest or lockfile; source code may name events such as "workspace:change".
+const forbiddenSpecifier = /"(file|link|workspace):/
 
 function scan(file: string) {
   const text = readFileSync(file, "utf8")
-  for (const pattern of forbidden) {
+  for (const pattern of /\.(json|toml|lock)$/.test(file) ? [...forbidden, forbiddenSpecifier] : forbidden) {
     const match = pattern.exec(text)
     if (match) failures.push(`${file}: forbidden reference ${JSON.stringify(match[0])}`)
   }
