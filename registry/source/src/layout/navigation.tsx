@@ -1,6 +1,6 @@
 import appIcon from "@/generated/app-icon"
 import { sessionGroup } from "@alwith/module-chat/client"
-import { AddToCollectionAction, CollectionPanel, useDispatchCollection, useReportCollection } from "@alwith/module-chat/collections"
+import { AddToCollectionAction, CollectionPanel, CreateCollectionMenu, useDispatchCollection, useReportCollection } from "@alwith/module-chat/collections"
 import {
   AccountLanguageMenu,
   AccountMenu,
@@ -115,7 +115,7 @@ export function Navigation({ selectedId, screen, onSwitchScreen, onNew, onNewInC
         view={view}
         onViewChange={setView}
         onReset={(key) => key === "sessions" && expansion.reset?.()}
-        trailing={view === "sessions" ? <SessionListFilter onCollapseAll={() => expansion.reset?.()} /> : undefined}
+        trailing={view === "sessions" ? <SessionListFilter onCollapseAll={() => expansion.reset?.()} /> : view === "collections" ? <CreateCollectionMenu /> : undefined}
         notifications={activityNotification ? new Set(["activity"]) : undefined}
       />
       <div ref={setViewport} className="desktop-shell-navigation-list">

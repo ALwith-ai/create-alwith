@@ -6,11 +6,11 @@
     },
     {
       "name": "chat",
-      "sha256": "bea51773fbc021c84d3f295a493c63fb35e6e55b6e882dd20a5741a52f09c865"
+      "sha256": "48f065625994078351e5d0395f288f0077f0795db50d9dc1a84a5eb13445a5a5"
     },
     {
       "name": "sidebar",
-      "sha256": "3fd3511775fd5be6d8cac2b5911f04d041ae5d82f36c0873275dd9621eef4e48"
+      "sha256": "95d1a20c0e8eff1df75b59583c6ee5947d095a752311d837cc7dbb69ded1d039"
     },
     {
       "name": "shell",

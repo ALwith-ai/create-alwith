@@ -1,6 +1,6 @@
 // What module-chat's surfaces ask of the application: strings, theme, links, Markdown and error reporting.
 // The same object serves the conversation and the session list.
-import { commands as fsCommands } from "@alwith/module-fs/commands"
+import { commands as fsCommands, events as fsEvents } from "@alwith/module-fs/commands"
 import { commands as chatCommands } from "@alwith/module-chat/commands"
 import type { ConversationHost, ReportedError } from "@alwith/module-chat/conversation"
 import { type PluginsHost, readSkillDocument } from "@alwith/module-chat/plugins"
@@ -19,14 +19,6 @@ import { runtimePort } from "./runtime"
 import { client } from "./client"
 import { useTheme } from "./theme"
 
-type FileEditingHost = ConversationHost & {
-  applyFilePatches: typeof fsCommands.workspaceApplyPatches
-  acknowledgeRead: (id: string, version: number) => Promise<void>
-  windowFocus: {
-    current: () => Promise<boolean>
-    subscribe: (listener: (focused: boolean) => void) => Promise<() => void>
-  }
-}
 
 const openLink = (url: string) => void openUrl(url)
 
@@ -48,13 +40,18 @@ export function useChatHost(report: (message: string) => void, openSession?: (id
   const { i18n } = useTranslation()
   const theme = useTheme()
   const language = i18n.language
-  return useMemo<FileEditingHost>(
+  return useMemo<ConversationHost>(
     () => ({
       t: (key, values) => i18n.t(key, { ns: "alwithChat", ...values }),
       i18n: { language },
       theme,
       capacityRetryMode: "manual",
-      applyFilePatches: fsCommands.workspaceApplyPatches,
+      filePatchOperation: fsCommands.workspacePatchOperation,
+      // Another window's undo is a workspace change with no subscriber of its own.
+      watchFilePatches: listener =>
+        fsEvents["workspace:change"].listen(({ payload }) => {
+          if (payload.subscriptionIds === null) listener()
+        }),
       acknowledgeRead: (id, version) => runtimePort().markRead(id, version),
       windowFocus: {
         current: () => getCurrentWebviewWindow().isFocused(),
