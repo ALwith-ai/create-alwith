@@ -22,6 +22,10 @@ pub fn run() {
         .plugin(alwith_chat::init(alwith_chat::runtime_fn(|app| {
             app.state::<runtime::RuntimeState>().current()
         })))
+        .plugin(alwith_fs::init(alwith_fs::Config {
+            development_directory: native_development_directory(),
+            ..Default::default()
+        }))
         .plugin(alwith_store::init())
         // ALwith account token refresh and the desktop Vibemon; its owner decision runs over this app's Runtime.
         .plugin(alwith_auth::init(alwith_auth::Config {

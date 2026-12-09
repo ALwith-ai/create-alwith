@@ -1,19 +1,32 @@
 // What module-chat's surfaces ask of the application: strings, theme, links, Markdown and error reporting.
 // The same object serves the conversation and the session list.
+import { commands as fsCommands } from "@alwith/module-fs/commands"
+import { commands as chatCommands } from "@alwith/module-chat/commands"
 import type { ConversationHost, ReportedError } from "@alwith/module-chat/conversation"
 import { type PluginsHost, readSkillDocument } from "@alwith/module-chat/plugins"
 import { CodexMarkdownRenderer } from "@alwith/module-chat/markdown"
 import { PatchView } from "@alwith/module-chat/patch-view"
 import { TerminalOutput } from "@alwith/module-chat/terminal-output"
 import { chooseFolder, onDesktopMenu, openDesktopSettings } from "@alwith/module-desktop-shell/native"
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
 import { convertFileSrc } from "@tauri-apps/api/core"
 import { openPath, openUrl, revealItemsInDir } from "@tauri-apps/plugin-opener"
 import { toast } from "sonner"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
+import { runtimePort } from "./runtime"
 import { client } from "./client"
 import { useTheme } from "./theme"
+
+type FileEditingHost = ConversationHost & {
+  applyFilePatches: typeof fsCommands.workspaceApplyPatches
+  acknowledgeRead: (id: string, version: number) => Promise<void>
+  windowFocus: {
+    current: () => Promise<boolean>
+    subscribe: (listener: (focused: boolean) => void) => Promise<() => void>
+  }
+}
 
 const openLink = (url: string) => void openUrl(url)
 
@@ -31,20 +44,30 @@ function subscribeSearch(open: () => void): () => void {
   }
 }
 
-export function useChatHost(report: (message: string) => void): ConversationHost {
+export function useChatHost(report: (message: string) => void, openSession?: (id: string, title: string) => void): ConversationHost {
   const { i18n } = useTranslation()
   const theme = useTheme()
   const language = i18n.language
-  return useMemo<ConversationHost>(
+  return useMemo<FileEditingHost>(
     () => ({
       t: (key, values) => i18n.t(key, { ns: "alwithChat", ...values }),
       i18n: { language },
       theme,
+      capacityRetryMode: "manual",
+      applyFilePatches: fsCommands.workspaceApplyPatches,
+      acknowledgeRead: (id, version) => runtimePort().markRead(id, version),
+      windowFocus: {
+        current: () => getCurrentWebviewWindow().isFocused(),
+        subscribe: listener => getCurrentWebviewWindow().onFocusChanged(({ payload }) => listener(payload))
+      },
+      saveFile: async (name, data) => { await chatCommands.saveFile({ name, data }) },
+      writeTextAttachment: (name, text) => chatCommands.writeTextAttachment({ name, text }),
       openLink,
+      openSession,
       openImage: openLink,
       chooseFolder,
       subscribeSearch,
-      openSettings: () => openDesktopSettings(i18n.t("settings")),
+      openSettings: (section) => openDesktopSettings(i18n.t("settings"), section),
       Output: TerminalOutput,
       Patch: ({ patch }) => <PatchView patch={patch} theme={theme} />,
       Markdown: ({ text, streaming }) => (
@@ -56,7 +79,7 @@ export function useChatHost(report: (message: string) => void): ConversationHost
         report(description ? `${message}: ${description}` : message)
       }
     }),
-    [i18n, language, theme, report]
+    [i18n, language, theme, report, openSession]
   )
 }
 

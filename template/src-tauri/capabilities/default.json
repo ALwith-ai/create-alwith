@@ -23,6 +23,30 @@
         },
         {
           "url": "https://api-dev.alwith.ai/service/**"
+        },
+        {
+          "url": "https://chatgpt.com/backend-api/ps/plugins/list"
+        },
+        {
+          "url": "https://*.chatgpt.com/backend-api/ps/plugins/list"
+        },
+        {
+          "url": "https://chatgpt.com/backend-api/ps/plugins/search"
+        },
+        {
+          "url": "https://*.chatgpt.com/backend-api/ps/plugins/search"
+        },
+        {
+          "url": "https://chatgpt.com/backend-api/ps/plugins/home"
+        },
+        {
+          "url": "https://*.chatgpt.com/backend-api/ps/plugins/home"
+        },
+        {
+          "url": "https://chatgpt.com/backend-api/ps/plugin-categories/*/plugins"
+        },
+        {
+          "url": "https://*.chatgpt.com/backend-api/ps/plugin-categories/*/plugins"
         }
       ]
     },
@@ -37,6 +61,7 @@
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",
     "opener:allow-open-path",
-    "opener:allow-reveal-items-in-dir"
+    "opener:allow-reveal-items-in-dir",
+    "alwith-fs:patches"
   ]
 }

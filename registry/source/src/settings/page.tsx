@@ -50,11 +50,11 @@ export function SettingsPage() {
     { id: "provider", label: i18n.t("settings.provider", { ns: "alwithChat" }), icon: CpuIcon },
     { id: "about", label: labels.about, icon: InfoIcon }
   ]
-  const [section, setSection] = useSettingsSection(sections)
+  const [extensionSection, setExtensionSection] = useState<string | null>(null)
+  const [section, setSection] = useSettingsSection(sections, "general", () => setExtensionSection(null))
   // Extensions contribute settings pages below the sections (U: the same rows in this window).
   const reportError = (error: unknown) => setError(error instanceof Error ? error.message : String(error))
   const ext = useExtensions(extensions.getRuntime(), extensions.start, reportError)
-  const [extensionSection, setExtensionSection] = useState<string | null>(null)
   async function signOut() {
     setBusy(true); setError(null)
     try { await logoutPlatform() } catch (error) { setError(error instanceof Error ? error.message : String(error)) } finally { setBusy(false) }

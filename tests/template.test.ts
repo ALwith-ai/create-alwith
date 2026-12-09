@@ -8,7 +8,7 @@ test("template expansion excludes installed dependencies and build state at ever
   const root = await mkdtemp(join(tmpdir(), "template-copy-"));
   try {
     const source = join(root, "source");
-    for (const path of ["node_modules", "src-tauri/target", "src-tauri/binaries", "src-tauri/resources", "src-tauri/gen", "dist", ".cache", ".git"]) {
+    for (const path of ["node_modules", "src-tauri/target", "src-tauri/binaries", "src-tauri/resources", "src-tauri/gen", "dist", ".cache", ".ruff_cache", ".pytest_cache", ".git"]) {
       await mkdir(join(source, path), { recursive: true });
       await writeFile(join(source, path, "local-state"), "must not ship");
     }

@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, relative } from "node:path";
 import { createHash } from "node:crypto";
 import { configureProject, safePath, validateConfig, type AppConfig } from "./config";
@@ -89,6 +89,11 @@ export async function generateProjectWithResult(options: GenerateOptions): Promi
   try {
     progress("template");
     await copyTemplate(join(packageRoot, "template"), output);
+    // Package managers omit their own config and ignore filenames even inside templates.
+    // Ship inert template names, then restore the exact application filenames.
+    for (const name of ["bunfig.toml", ".gitignore"]) {
+      await rename(join(output, `${name}.in`), join(output, name));
+    }
     if (options.configFile) {
       const icon = safePath(dirname(resolve(options.configFile)), config.icon);
       const target = safePath(output, config.icon);
@@ -111,6 +116,10 @@ export async function generateProjectWithResult(options: GenerateOptions): Promi
         blockSources.set(file.target, `registry/${item.name}`);
       }
     }
+    const componentsPath = join(output, "components.json");
+    const components = JSON.parse(await readFile(componentsPath, "utf8"));
+    components.registries["@alwith"] = `https://cdn.jsdelivr.net/npm/create-alwith@${manifest.version}/registry/built/{name}.json`;
+    await writeFile(componentsPath, JSON.stringify(components, null, 2) + "\n");
     await configureAuth(output, auth);
     if (auth === "none") {
       await cp(join(packageRoot, "locks/none/bun.lock"), join(output, "bun.lock"));
@@ -138,7 +147,7 @@ export async function generateProjectWithResult(options: GenerateOptions): Promi
     }
     await record(output);
     await mkdir(join(output, ".alwith"));
-    await writeFile(join(output, ".alwith/template.json"), JSON.stringify({generator: manifest.name, version: manifest.version, preset: "chat", auth, updates: updates ? {github: updates.github} : null, bun: Bun.version, shadcn: "4.22.1", registry: registry.items, files, generatedFields: {"package.json": ["name", "version"], "src-tauri/Cargo.toml": ["package.name", "package.version", "bin.name"]}}, null, 2)+"\n");
+    await writeFile(join(output, ".alwith/template.json"), JSON.stringify({generator: manifest.name, version: manifest.version, preset: "chat", auth, updates: updates ? {github: updates.github} : null, bun: Bun.version, shadcn: templateManifest.devDependencies.shadcn, registry: registry.items, files, generatedFields: {"package.json": ["name", "version"], "src-tauri/Cargo.toml": ["package.name", "package.version", "bin.name"]}}, null, 2)+"\n");
     progress("complete");
     return {directory: output, ...(updates ? {updates: {github: updates.github, ...(privateKey ? {privateKey} : {})}} : {})};
   } catch (error) {

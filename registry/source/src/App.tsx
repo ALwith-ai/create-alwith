@@ -4,7 +4,7 @@ import {initializeVibemonMain, updateMainVibemonSurface, requestVibemon} from ".
 import { openDesktopSettings } from "@alwith/module-desktop-shell/native"
 import app from "../alwith.app.json"
 import { onDesktopMenu, onDesktopNewChat } from "@alwith/module-desktop-shell/native"
-import { ActionCard, ConnectionNotice, ConversationProvider, ConversationView, DraftProjectPicker, ElicitationForm, isFormAction } from "@alwith/module-chat/conversation"
+import { ActionCard, ConnectionNotice, ConversationProvider, ConversationView, DraftProjectPicker, drafts, importDraft, ElicitationForm, isFormAction } from "@alwith/module-chat/conversation"
 import { DesktopComposer } from "@alwith/module-chat/desktop"
 import { applyProvidersWhenIdle, codexSettingsBridge, serveSettingsBridge } from "@alwith/module-chat/settings"
 import { emitTo, listen } from "@tauri-apps/api/event"
@@ -22,6 +22,7 @@ import { providers } from "./providers"
 import { LeadingScreen, type LeadingPage } from "./layout/leading"
 import { Navigation } from "./layout/navigation"
 import { Shell } from "./layout/shell"
+import { ChatPresence } from "./layout/chat-presence"
 
 /** Attachments are picked as native paths, so local files reach Codex without being copied through the webview, as in U. */
 const pickFilePaths = async (): Promise<string[]> => (await openFileDialog({ multiple: true })) ?? []
@@ -60,7 +61,7 @@ function boot(): Promise<string> {
         console.warn("reopening the remembered session failed, starting a new one", error)
       }
     }
-    return client.newSession(undefined, { draft: true })
+    return client.prepareDraft("main", undefined)
   })().catch((error: unknown) => {
     booting = null
     throw error
@@ -83,10 +84,11 @@ export function App() {
   const [region, setRegion] = useState("chat")
   const [leadingPage, setLeadingPage] = useState<LeadingPage>("vibemon")
   const [vibemonReady, setVibemonReady] = useState(false)
+  const [chatRequest, setChatRequest] = useState(0)
+  const [chatVisible, setChatVisible] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const session = useSession(selected)
-  const host = useChatHost(setError)
   // Requests outside any conversation (a provider sign-in elicitation) render as cards above the chat, as in U.
   const globalActions = useClient(useShallow((state) => state.actions.filter((action) => action.sessionId === null)))
   const globalForms = globalActions.filter(isFormAction)
@@ -95,7 +97,8 @@ export function App() {
   const show = useCallback((id: string) => {
     sessionStorage.setItem(SESSION_KEY, id)
     setSelected(id)
-    setRegion("workspace")
+    setScreen("main")
+    setChatRequest(value => value + 1)
     setError(null)
   }, [])
   // Native commands reject with a structured `{ code, message }`, not an Error; show its message, never "[object Object]".
@@ -143,8 +146,8 @@ export function App() {
     return () => { active = false; window.removeEventListener("vibemon:open-chat", onOpen); window.removeEventListener("vibemon:error", onError) }
   }, [show])
   useEffect(() => {
-    if (vibemonReady) void updateMainVibemonSurface(selected, region === "chat").catch(report)
-  }, [vibemonReady, selected, region])
+    if (vibemonReady) void updateMainVibemonSurface(selected, chatVisible).catch(report)
+  }, [vibemonReady, selected, chatVisible])
 
   // The settings window shows the Codex account and signs in or out through this window's connection.
   useEffect(() => serveSettingsBridge(codexSettingsBridge(client), { listen, emitTo }), [])
@@ -153,7 +156,8 @@ export function App() {
   // directory or the chosen project, and an empty draft is discarded when another replaces it.
   async function newChat(cwd?: string, collectionId?: string) {
     try {
-      const id = await client.newSession(cwd, { draft: true })
+      await client.discardDraft("main")
+      const id = await client.prepareDraft("main", cwd)
       show(id)
       // Started from a 收藏 group: the draft joins it right away, as in U.
       if (collectionId !== undefined) await collections.dispatch({ type: "add", collectionId, sessionId: id })
@@ -165,8 +169,18 @@ export function App() {
   const draft = useClient((state) => (selected !== null ? state.drafts[selected] === true : false))
   async function changeProject(cwd: string | null) {
     const previous = selected
-    await newChat(cwd ?? undefined)
-    if (previous !== null && client.isDraft(previous)) await client.discardDraft(previous).catch(report)
+    try {
+      // The shared owner prepares the replacement before retiring the previous draft.
+      // A failed project change must leave its input and current session intact.
+      const next = await client.prepareDraft("main", cwd ?? undefined)
+      if (previous !== null && previous !== next) {
+        const input = drafts.get(previous)
+        if (input) importDraft(next, input)
+      }
+      show(next)
+    } catch (caught) {
+      report(caught)
+    }
   }
 
   // The native menu owns the shortcuts (New Chat ⌘N, Preferences ⌘,); the page answers its actions.
@@ -185,12 +199,23 @@ export function App() {
 
   async function select(row: SessionSummary) {
     try {
+      if (client.state.draftSessions[row.sessionId] !== "main") await client.discardDraft("main")
       await client.open(row.sessionId, row.cwd)
       show(row.sessionId)
     } catch (caught) {
       report(caught)
     }
   }
+
+  const openRelatedSession = useCallback((id: string) => {
+    const known = client.state.sessionList.find(row => row.sessionId === id)
+    void (known ? Promise.resolve(known) : client.readSessionSummary(id)).then(async row => {
+      if (!row) throw new Error("Conversation unavailable")
+      await client.open(row.sessionId, row.cwd)
+      show(row.sessionId)
+    }).catch(caught => setError(caught instanceof Error ? caught.message : String(caught)))
+  }, [show])
+  const host = useChatHost(setError, openRelatedSession)
 
   const status = connection === "ready" ? t("ready") : connection === "connecting" ? t("connecting") : connection
   const header = <DesktopHeader title={session ? (session.title ?? t("untitled")) : null} status={status} error={error ?? connectionError} />
@@ -208,6 +233,7 @@ export function App() {
             title: t("chat"),
             children: (
               <div className="main-chat-surface flex min-h-0 flex-1 flex-col">
+              <ChatPresence request={chatRequest} main={screen === "main"} onVisible={setChatVisible} />
               <ConversationProvider host={host} client={client}>
                 <ConnectionNotice connection={connection} error={connectionError} onReconnect={() => { reboot().then(show).catch(report) }} />
                 {globalInlineActions.length > 0 && (
@@ -219,6 +245,7 @@ export function App() {
               </ConversationProvider>
               {session ? (
                 <ConversationView
+                  {...{ visible: chatVisible }}
                   key={session.id}
                   session={session}
                   client={client}

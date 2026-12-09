@@ -6,7 +6,7 @@
     },
     {
       "name": "chat",
-      "sha256": "992ee4aebe20e2ca11f478a56e3345982ce014d3442f929c756e874ddb34c6a3"
+      "sha256": "bea51773fbc021c84d3f295a493c63fb35e6e55b6e882dd20a5741a52f09c865"
     },
     {
       "name": "sidebar",
@@ -14,11 +14,11 @@
     },
     {
       "name": "shell",
-      "sha256": "41b72582453f6508dca83792481afc7127b0f8bb6897286c61021492b1c6a906"
+      "sha256": "6d9ccf382d7361a3c57294d291ebff0d909a8707bf695c988aa494fb79441bc6"
     },
     {
       "name": "settings",
-      "sha256": "1496a668567e2d7377546d25311b6ae426cd35b7bb9f29b063dba7995a7c99af"
+      "sha256": "e1f9aaa12a097a2d5c3b9d1ef87fa7737e0f986d030499ed36e45c2f64dab308"
     }
   ]
 }

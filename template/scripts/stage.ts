@@ -71,11 +71,11 @@ stageEmojiData(emojiDirectory)
 console.log(`emojibase -> ${emojiDirectory}`)
 
 // 5. The precompiled module libraries from their installed @alwith/module-<module> packages, verified
-// (identity, ABI, checksum) before copying: extension for every app, auth with ALwith accounts.
+// (identity, ABI, checksum) before copying: extension and fs for every app, auth with ALwith accounts.
 // ALwith libraries take the application identity; licence files stay plain resources.
 const nativeDirectory = join(resources, "native")
 rmSync(nativeDirectory, { recursive: true, force: true })
-for (const module of ["extension", "auth"]) {
+for (const module of ["extension", "fs", "auth"]) {
   for (const file of stageNativeModule(import.meta.url, module, triple, nativeDirectory, licenses)) {
     if (file.signing === "resign" && process.env.APPLE_SIGNING_IDENTITY) await sign(file.path)
   }

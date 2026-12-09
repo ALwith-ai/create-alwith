@@ -37,7 +37,7 @@ for (const item of manifest.items) {
 }
 async function scan(dir: string): Promise<void> {
   for (const entry of await readdir(dir, {withFileTypes: true})) {
-    if (["node_modules", ".git"].includes(entry.name)) continue;
+    if (["node_modules", ".git", ".ruff_cache", ".pytest_cache"].includes(entry.name)) continue;
     const path = resolve(dir, entry.name);
     assert(!entry.isSymbolicLink(), `unexpected symlink ${path}`);
     if (entry.isDirectory()) await scan(path);

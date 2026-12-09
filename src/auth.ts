@@ -27,7 +27,7 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     .replace(/^import .* from "(?:@alwith\/module-auth[^"]*|\.\/auth\/vibemon)"\n/gm, "")
     .replace(/^  const \[vibemonReady, setVibemonReady\] = .*\n/m, "")
     .replace(/  useEffect\(\(\) => \{\n    let active = true\n    const onOpen[\s\S]*?\n  \}, \[show\]\)\n/, "")
-    .replace(/  useEffect\(\(\) => \{\n    if \(vibemonReady\)[\s\S]*?\n  \}, \[vibemonReady, selected, region\]\)\n/, "")
+    .replace(/  useEffect\(\(\) => \{\n    if \(vibemonReady\)[\s\S]*?\n  \}, \[vibemonReady, selected, chatVisible\]\)\n/, "")
     .replace('useState<LeadingPage>("vibemon")', 'useState<LeadingPage>("plugins")')
     .replaceAll(" vibemonReady={vibemonReady}", "")
     .replace(' onVibemon={() => { setLeadingPage("vibemon"); setScreen("leading") }}', "")
@@ -56,7 +56,7 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
   await edit("src/index.css", source => source.split("\n").filter(line => !line.includes("module-auth")).join("\n"));
   await edit("package.json", source => {
     const manifest = JSON.parse(source);
-    for (const name of ["@alwith/module-auth", "@tauri-apps/plugin-http", "@tauri-apps/plugin-os", "@tauri-apps/plugin-log"]) delete manifest.dependencies[name];
+    for (const name of ["@alwith/module-auth", "@tauri-apps/plugin-os", "@tauri-apps/plugin-log"]) delete manifest.dependencies[name];
     return JSON.stringify(manifest, null, 2) + "\n";
   });
   await edit("src/main.tsx", source => source
@@ -81,20 +81,26 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     .replace(/^  (onVibemon|onShowVibemon|vibemonReady):.*\n/gm, "")
     .replace(/^          \{vibemonReady && \([\s\S]*?\n          \)\}\n/m, "")
     .replace(/            \{user && \(\n              <AccountMenu[\s\S]*?<\/AccountMenu>\n            \)\}\n/, "            <NavigationItemButton onClick={onSettings}>\n              <NavigationLeading><SettingsIcon /></NavigationLeading>\n              <span>{t(\"settings\")}</span>\n            </NavigationItemButton>\n"));
-  await edit("src-tauri/Cargo.toml", source => source.replace(/^(alwith-auth|tauri-plugin-http|tauri-plugin-os) = .*\n/gm, ""));
+  await edit("src-tauri/Cargo.toml", source => source.replace(/^(alwith-auth|tauri-plugin-os) = .*\n/gm, ""));
   await edit("src-tauri/src/lib.rs", source => source
     .replace(/\nfn vibemon_owner[\s\S]*$/, "\n")
-    .replace(/^        \.plugin\(tauri_plugin_(http|os)::init\(\)\)\n/gm, "")
+    .replace(/^        \.plugin\(tauri_plugin_os::init\(\)\)\n/gm, "")
     .replace(/\.plugin\(alwith_store::init\(\)\)\n        \/\/ ALwith account[^\n]*\n        \.plugin\(alwith_auth::init\([\s\S]*?\n        \}\)\);/, ".plugin(alwith_store::init());"));
   await edit("src-tauri/capabilities/default.json", source => {
     const value = JSON.parse(source);
     value.windows = ["main", "settings"];
     value.description = "Chat window: Runtime relay, logs, opening links and local preferences";
-    value.permissions = value.permissions.filter((permission: unknown) => typeof permission === "string" && permission !== "os:default" && !permission.startsWith("alwith-auth:"));
+    // HTTP stays for the plugin catalog, which belongs to the Codex account; only the ALwith API leaves.
+    value.permissions = value.permissions.flatMap((permission: unknown) => {
+      if (typeof permission === "string") return permission !== "os:default" && !permission.startsWith("alwith-auth:") ? [permission] : [];
+      const scoped = permission as {identifier: string; allow: Array<{url: string}>};
+      if (scoped.identifier !== "http:default") return [];
+      return [{...scoped, allow: scoped.allow.filter(entry => !new URL(entry.url.replace("*.", "")).hostname.endsWith("alwith.ai"))}];
+    });
     return JSON.stringify(value, null, 2) + "\n";
   });
   await edit("scripts/stage.ts", source => source
-    .replace(": extension for every app, auth with ALwith accounts.", ": extension.")
-    .replace('for (const module of ["extension", "auth"])', 'for (const module of ["extension"])'));
-  await edit("vite.config.ts", source => source.replace(', "@alwith/module-auth"', "").replace(/^  build:.*\n/m, '  build: {target: "esnext", minify: !debug, sourcemap: debug, rolldownOptions: {input: {main: "index.html", settings: "settings.html"}}},\n'));
+    .replace(": extension and fs for every app, auth with ALwith accounts.", ": extension.")
+    .replace('for (const module of ["extension", "fs", "auth"])', 'for (const module of ["extension", "fs"])'));
+  await edit("vite.config.ts", source => source.replace(', "@alwith/module-auth"', "").replace(/^  build:.*\n/m, '  build: {target: "esnext", minify: !debug, sourcemap: debug, rolldownOptions: {input: {main: "index.html", settings: "settings.html", guide: "guide.html"}}},\n'));
 }

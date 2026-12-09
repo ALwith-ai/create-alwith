@@ -27,6 +27,16 @@ test("expands a complete chat preset offline and derives all brand configuration
     await readFile(join(directory, "package.json"), "utf8"),
   );
   expect(manifest.name).toBe("my-buddy");
+  expect(await readFile(join(directory, "bunfig.toml"), "utf8")).toContain('linker = "hoisted"');
+  expect(await readFile(join(directory, ".gitignore"), "utf8")).toContain("src-tauri/binaries");
+  expect(await Bun.file(join(directory, "bunfig.toml.in")).exists()).toBe(false);
+  expect(await Bun.file(join(directory, ".gitignore.in")).exists()).toBe(false);
+  const generator = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  const components = JSON.parse(await readFile(join(directory, "components.json"), "utf8"));
+  const provenance = JSON.parse(await readFile(join(directory, ".alwith/template.json"), "utf8"));
+  expect(components.registries["@alwith"]).toBe(`https://cdn.jsdelivr.net/npm/create-alwith@${generator.version}/registry/built/{name}.json`);
+  expect(provenance.shadcn).toBe(manifest.devDependencies.shadcn);
+  expect(manifest.dependencies["@agentclientprotocol/sdk"]).toBeUndefined();
   expect(manifest.overrides).toBeUndefined();
   expect(manifest.dependencies["@alwith/module-desktop-shell"]).toStartWith(
     "^",
@@ -38,7 +48,7 @@ test("expands a complete chat preset offline and derives all brand configuration
   expect(conf.identifier).toBe("com.example.buddy");
   expect(conf.app.windows[0].transparent).toBe(true);
   expect(await readFile(join(directory, "src/App.tsx"), "utf8")).toContain(
-    "client.newSession(",
+    'client.prepareDraft("main",',
   );
   expect(
     await readFile(join(directory, "src/auth/auth-gate.tsx"), "utf8"),
@@ -63,11 +73,13 @@ test("expands a complete chat preset offline and derives all brand configuration
   );
   expect(capabilities.permissions).toContain("alwith-auth:vibemon");
   const cargo = await readFile(join(directory, "src-tauri/Cargo.toml"), "utf8");
-  for (const plugin of ["alwith-auth", "alwith-chat", "alwith-store", "alwith-extension"]) expect(cargo).toMatch(new RegExp(`^${plugin} = "\\d+\\.\\d+"$`, "m"));
+  for (const plugin of ["alwith-auth", "alwith-chat", "alwith-store", "alwith-extension", "alwith-fs"]) expect(cargo).toMatch(new RegExp(`^${plugin} = "\\d+\\.\\d+"$`, "m"));
   // Created without auto update: the shell is built without its updater.
   expect(cargo).toMatch(/^alwith-desktop-shell = \{ version = "\d+\.\d+", default-features = false \}$/m);
   expect(cargo).not.toContain("node_modules");
-  expect(await readFile(join(directory, "scripts/stage.ts"), "utf8")).toContain('for (const module of ["extension", "auth"])');
+  expect(cargo).toContain('tauri-runtime-wry = "3.0.0-alpha.6"');
+  expect(cargo).not.toContain("tauri-runtime-cef");
+  expect(await readFile(join(directory, "scripts/stage.ts"), "utf8")).toContain('for (const module of ["extension", "fs", "auth"])');
   expect(
     await readFile(join(directory, "src-tauri/src/main.rs"), "utf8"),
   ).toContain("alwith_app::run");
@@ -224,7 +236,6 @@ test("bare chat removes account code, native plugins, permissions and direct dep
   for (const name of [
     "@alwith/module-auth",
     "@alwith/native-auth",
-    "@tauri-apps/plugin-http",
     "@tauri-apps/plugin-os",
   ])
     expect(pkg.dependencies[name]).toBeUndefined();
@@ -271,19 +282,21 @@ test("bare chat removes account code, native plugins, permissions and direct dep
   ).not.toMatch(/alwith-auth|alwith-auth-client/);
   expect(await readFile(join(directory, "src-tauri/Cargo.toml"), "utf8")).not.toContain("alwith-auth");
   expect(await readFile(join(directory, "src-tauri/src/lib.rs"), "utf8")).toContain(".plugin(alwith_store::init());");
-  expect(await readFile(join(directory, "scripts/stage.ts"), "utf8")).toContain('for (const module of ["extension"])');
+  expect(await readFile(join(directory, "scripts/stage.ts"), "utf8")).toContain('for (const module of ["extension", "fs"])');
   const capabilities = JSON.parse(
     await readFile(
       join(directory, "src-tauri/capabilities/default.json"),
       "utf8",
     ),
   );
-  expect(capabilities.permissions.filter((permission: string) => permission.startsWith("alwith-auth:"))).toEqual([]);
-  expect(
-    capabilities.permissions.every(
-      (value: unknown) => typeof value === "string",
-    ),
-  ).toBe(true);
+  expect(capabilities.permissions.filter((permission: unknown) => typeof permission === "string" && permission.startsWith("alwith-auth:"))).toEqual([]);
+  // HTTP stays for the plugin catalog only; the ALwith API scope leaves with the account.
+  expect(pkg.dependencies["@tauri-apps/plugin-http"]).toBeDefined();
+  const scoped = capabilities.permissions.filter((value: unknown) => typeof value !== "string");
+  expect(scoped.map((value: {identifier: string}) => value.identifier)).toEqual(["http:default"]);
+  const urls = scoped[0].allow.map((entry: {url: string}) => entry.url);
+  expect(urls.length).toBe(8);
+  expect(urls.every((url: string) => url.includes("chatgpt.com/backend-api/ps/"))).toBe(true);
   const tauri = JSON.parse(
     await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8"),
   );
@@ -291,6 +304,13 @@ test("bare chat removes account code, native plugins, permissions and direct dep
   expect(tauri.bundle.resources["resources/native"]).toBe("native");
 });
 
+test("account-free generation retains the build entry for the native guide window", async () => {
+  const directory = await destination();
+  await generateProject({ ...options, directory, auth: "none" });
+  const vite = await readFile(join(directory, "vite.config.ts"), "utf8");
+  expect(vite).toContain('guide: "guide.html"');
+  expect(vite).not.toContain('vibemon: "vibemon.html"');
+});
 test("rejects invalid account modes before creating output", async () => {
   const directory = await destination();
   await expect(
@@ -379,7 +399,7 @@ for (const auth of ["alwith", "none"] as const) {
       for (const version of Object.values(group)) expect(version).not.toMatch(/^\d+\.\d+\.\d+$/);
     }
     expect(pkg.optionalDependencies["@oven/bun-windows-x64-baseline"]).toBe(pkg.optionalDependencies["@oven/bun-darwin-aarch64"]);
-    expect(await Bun.file(join(directory, "src-tauri/Cargo.toml")).text()).toContain('tauri-plugin-hasgard = { version = "0.7", optional = true }');
+    expect(await Bun.file(join(directory, "src-tauri/Cargo.toml")).text()).toContain('tauri-plugin-hasgard = { version = "0.8", optional = true }');
     const windows = await Bun.file(join(directory, "src-tauri/tauri.windows.conf.json")).json();
     expect(windows.bundle.targets).toEqual(["nsis"]);
     // The chat engine stages the Windows sandbox helpers; the bundle still has to declare them.

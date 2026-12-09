@@ -13,6 +13,7 @@ import { toast } from "sonner"
 import { usePluginsHost } from "../chat-host"
 import { client } from "../client"
 import { extensions } from "../extensions"
+import { pluginsStore } from "../plugins"
 import "@alwith/module-chat/plugins.css"
 
 export type LeadingPage = "vibemon" | "plugins" | "extensions" | "archives"
@@ -79,7 +80,7 @@ export function LeadingScreen({ page, onPageChange, vibemonReady, cwd }: {
         {page === "vibemon" && vibemonReady && <VibemonCenter />}
         {toolboxVisited && (
           <div className={toolbox && extensionView === null ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-            <PluginsProvider host={pluginsHost} client={client}>
+            <PluginsProvider host={pluginsHost} client={client} store={pluginsStore}>
               <PluginsPage
                 cwd={cwd}
                 active={page === "plugins"}

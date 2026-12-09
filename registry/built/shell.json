@@ -5,7 +5,7 @@
   "files": [
     {
       "path": "registry/source/src/layout/shell.tsx",
-      "content": "export { DesktopWorkspace as Shell } from \"@alwith/module-desktop-shell/react\"\n",
+      "content": "import { SidebarOverlayContext } from \"@alwith/module-chat/session-list\"\nimport { DesktopNavigationOverlayContext, DesktopWorkspace } from \"@alwith/module-desktop-shell/react\"\nimport { type ComponentProps, type ReactNode, useContext } from \"react\"\n\nfunction NavigationOverlayBridge({ children }: { children: ReactNode }) {\n  const retain = useContext(DesktopNavigationOverlayContext)\n  return <SidebarOverlayContext.Provider value={retain}>{children}</SidebarOverlayContext.Provider>\n}\n\nexport function Shell({ navigation, ...props }: ComponentProps<typeof DesktopWorkspace>) {\n  return <DesktopWorkspace {...props} navigation={<NavigationOverlayBridge>{navigation}</NavigationOverlayBridge>} />\n}\n",
       "type": "registry:file",
       "target": "src/layout/shell.tsx"
     }
