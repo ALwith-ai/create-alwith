@@ -290,13 +290,10 @@ test("bare chat removes account code, native plugins, permissions and direct dep
     ),
   );
   expect(capabilities.permissions.filter((permission: unknown) => typeof permission === "string" && permission.startsWith("alwith-auth:"))).toEqual([]);
-  // HTTP stays for the plugin catalog only; the ALwith API scope leaves with the account.
+  // The HTTP plugin stays for the plugin catalog, whose permission the stage script writes; the ALwith API scope leaves with the account.
   expect(pkg.dependencies["@tauri-apps/plugin-http"]).toBeDefined();
-  const scoped = capabilities.permissions.filter((value: unknown) => typeof value !== "string");
-  expect(scoped.map((value: {identifier: string}) => value.identifier)).toEqual(["http:default"]);
-  const urls = scoped[0].allow.map((entry: {url: string}) => entry.url);
-  expect(urls.length).toBe(8);
-  expect(urls.every((url: string) => url.includes("chatgpt.com/backend-api/ps/"))).toBe(true);
+  expect(capabilities.permissions.filter((value: unknown) => typeof value !== "string")).toEqual([]);
+  expect(await readFile(join(directory, "scripts/stage.ts"), "utf8")).toContain("stagePluginCatalogCapability(");
   const tauri = JSON.parse(
     await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8"),
   );

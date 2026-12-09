@@ -90,13 +90,9 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     const value = JSON.parse(source);
     value.windows = ["main", "settings"];
     value.description = "Chat window: Runtime relay, logs, opening links and local preferences";
-    // HTTP stays for the plugin catalog, which belongs to the Codex account; only the ALwith API leaves.
-    value.permissions = value.permissions.flatMap((permission: unknown) => {
-      if (typeof permission === "string") return permission !== "os:default" && !permission.startsWith("alwith-auth:") ? [permission] : [];
-      const scoped = permission as {identifier: string; allow: Array<{url: string}>};
-      if (scoped.identifier !== "http:default") return [];
-      return [{...scoped, allow: scoped.allow.filter(entry => !new URL(entry.url.replace("*.", "")).hostname.endsWith("alwith.ai"))}];
-    });
+    // The only scoped permission is HTTP to the ALwith API; the plugin catalog's own is staged from the chat module.
+    value.permissions = value.permissions.filter((permission: unknown) =>
+      typeof permission === "string" && permission !== "os:default" && !permission.startsWith("alwith-auth:"));
     return JSON.stringify(value, null, 2) + "\n";
   });
   await edit("scripts/stage.ts", source => source

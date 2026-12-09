@@ -5,12 +5,12 @@
     "": {
       "name": "create-alwith",
       "dependencies": {
-        "@alwith/module-desktop-shell": "^0.6.16",
+        "@alwith/module-desktop-shell": "^0.6.18",
       },
     },
   },
   "packages": {
-    "@alwith/module-desktop-shell": ["@alwith/module-desktop-shell@0.6.16", "", { "dependencies": { "@base-ui/react": "^1.9.0", "@nyssance/reui": "^2.8.3", "@nyssance/shadcn": "^4.24.1", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.89.0" }, "peerDependencies": { "@nyssance/atlas": "^0.1.16", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@nyssance/atlas"] }, "sha512-pkCEcKJM4DyC/By6CSSohkKNbXzGUDiHDA6xYGdSaQyWxxbm0tn5LkKQNfPX290k/BLZ9C9psS5yTwDy0ejRfg=="],
+    "@alwith/module-desktop-shell": ["@alwith/module-desktop-shell@0.6.18", "", { "dependencies": { "@base-ui/react": "^1.9.0", "@nyssance/reui": "^2.8.3", "@nyssance/shadcn": "^4.24.1", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.89.0" }, "peerDependencies": { "@nyssance/atlas": "^0.1.16", "@tauri-apps/api": "^3.0.0-alpha.3", "react": "^19.3.1", "react-dom": "^19.3.1" }, "optionalPeers": ["@nyssance/atlas"] }, "sha512-P5IO0iEXd7cQBsDgyEeas2j2QqAMsOAhE/RS8e4xXFZf182UEoXGFfwl+Vi32PnhuBUiywHdI5TJ6kvzTspmIA=="],
 
     "@babel/runtime": ["@babel/runtime@8.1.5", "", {}, "sha512-XR0q8unX25uRjgbf0N34x/Tn8KCOkRnipHql9RNQZZ9pAgkmrps/C/sdnKPeNj9jIXQjE/cwQOBXRXB8b/LtRA=="],
 

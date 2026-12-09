@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { stageChatEngine, stageEmojiData } from "@alwith/module-chat/stage"
+import { stageChatEngine, stageEmojiData, stagePluginCatalogCapability } from "@alwith/module-chat/stage"
 // Stages the minimal sidecar set Tauri bundles: alwith-runtime, bun, codex, codex-code-mode-host,
 // plus the codex-acp-v2 adapter bundle and its engine manifest as resources. Everything comes from installed npm packages.
 import { ensureIcons } from "@alwith/module-desktop-shell/build"
@@ -64,6 +64,8 @@ for (const sidecar of engine.codex.sidecars) {
   console.log(`${sidecar.name} ${engine.codex.version} -> ${sidecar.path}`)
 }
 console.log(`codex-acp-v2 ${engine.adapter.version} -> ${engine.adapter.entry}`)
+// The HTTP permission of the plugin catalog, which only the main window shows.
+stagePluginCatalogCapability(join(root, "src-tauri/capabilities"), ["main"])
 
 // 4. Emoji data for the 收藏 emoji picker, served from public/emojibase so the picker works offline.
 const emojiDirectory = join(root, "public/emojibase")

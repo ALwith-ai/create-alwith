@@ -7,4 +7,5 @@ src-tauri/gen
 .DS_Store
 release
 public/emojibase
+src-tauri/capabilities/chat-plugin-catalog.json
 *.tsbuildinfo

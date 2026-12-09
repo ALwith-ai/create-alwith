@@ -36,15 +36,29 @@ function subscribeSearch(open: () => void): () => void {
   }
 }
 
-export function useChatHost(report: (message: string) => void, openSession?: (id: string, title: string) => void): ConversationHost {
+/** What every surface asks first: the module's strings in the application's language, the theme and links. */
+function useHostBase() {
   const { i18n } = useTranslation()
   const theme = useTheme()
   const language = i18n.language
-  return useMemo<ConversationHost>(
+  return useMemo(
     () => ({
-      t: (key, values) => i18n.t(key, { ns: "alwithChat", ...values }),
+      t: (key: string, values?: Record<string, unknown>) => i18n.t(key, { ns: "alwithChat", ...values }),
       i18n: { language },
       theme,
+      openLink
+    }),
+    [i18n, language, theme]
+  )
+}
+
+export function useChatHost(report: (message: string) => void, openSession?: (id: string, title: string) => void): ConversationHost {
+  const { i18n } = useTranslation()
+  const base = useHostBase()
+  const theme = base.theme
+  return useMemo<ConversationHost>(
+    () => ({
+      ...base,
       capacityRetryMode: "manual",
       filePatchOperation: fsCommands.workspacePatchOperation,
       // Another window's undo is a workspace change with no subscriber of its own.
@@ -59,7 +73,6 @@ export function useChatHost(report: (message: string) => void, openSession?: (id
       },
       saveFile: async (name, data) => { await chatCommands.saveFile({ name, data }) },
       writeTextAttachment: (name, text) => chatCommands.writeTextAttachment({ name, text }),
-      openLink,
       openSession,
       openImage: openLink,
       chooseFolder,
@@ -76,21 +89,16 @@ export function useChatHost(report: (message: string) => void, openSession?: (id
         report(description ? `${message}: ${description}` : message)
       }
     }),
-    [i18n, language, theme, report, openSession]
+    [base, i18n, theme, report, openSession]
   )
 }
 
 /** What the toolbox (plugins and skills catalog) asks of the application. */
 export function usePluginsHost(): PluginsHost {
-  const { i18n } = useTranslation()
-  const theme = useTheme()
-  const language = i18n.language
+  const base = useHostBase()
   return useMemo<PluginsHost>(
     () => ({
-      t: (key, values) => i18n.t(key, { ns: "alwithChat", ...values }),
-      i18n: { language },
-      theme,
-      openLink,
+      ...base,
       assetUrl: convertFileSrc,
       // SKILL.md through module-chat's plugin: the Codex home plus the skill folders of known projects.
       readFile: (path) => readSkillDocument(path, [...new Set(client.state.sessionList.map((row) => row.cwd))]),
@@ -100,6 +108,6 @@ export function usePluginsHost(): PluginsHost {
       notify: (message) => void toast.success(message),
       reportError: (error) => void toast.error(error instanceof Error ? error.message : String(error))
     }),
-    [i18n, language, theme]
+    [base]
   )
 }
