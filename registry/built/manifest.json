@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "name": "login",
+      "sha256": "6fb56b96fc53af59deb6a7d6151da2793b279c3c54e5e2da9794b247d274baac"
+    },
+    {
+      "name": "chat",
+      "sha256": "1754c05a5bffacd2b0a99ba99ef4d600711691efb4f5104f3fc6e89773afc749"
+    },
+    {
+      "name": "sidebar",
+      "sha256": "95d1a20c0e8eff1df75b59583c6ee5947d095a752311d837cc7dbb69ded1d039"
+    },
+    {
+      "name": "shell",
+      "sha256": "6d9ccf382d7361a3c57294d291ebff0d909a8707bf695c988aa494fb79441bc6"
+    },
+    {
+      "name": "settings",
+      "sha256": "e1f9aaa12a097a2d5c3b9d1ef87fa7737e0f986d030499ed36e45c2f64dab308"
+    }
+  ]
+}
