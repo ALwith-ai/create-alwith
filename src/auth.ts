@@ -53,7 +53,11 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     .replace(/^        \{page === "vibemon" && vibemonReady && <VibemonCenter \/>\}\n/m, ""));
   await edit("src/settings-window.tsx", source => source.replace(/^import .*initPlatformAuth.*\n/m, "").replace(/^void initPlatformAuth\(\)\n/m, ""));
   await edit("src/i18n.ts", source => source.replace(/^import .*vibemonLocales.*\n/m, "").replace(/^for \(const language.*vibemonLocales.*\n/m, "").replace(/ showDesktopVibemon: "[^"]*", vibemon: "Vibemon",/g, ""));
-  await edit("src/index.css", source => source.split("\n").filter(line => !line.includes("module-auth")).join("\n"));
+  await edit("src/index.css", source => {
+    const styles = source.split("\n").filter(line => !line.includes("module-auth")).join("\n");
+    // Shell 0.6.20 renders the account-only campaign in either footer placement.
+    return `${styles}\n[data-slot="navigation-campaigns"] { display: none; }\n`;
+  });
   await edit("package.json", source => {
     const manifest = JSON.parse(source);
     for (const name of ["@alwith/module-auth", "@tauri-apps/plugin-os", "@tauri-apps/plugin-log"]) delete manifest.dependencies[name];
