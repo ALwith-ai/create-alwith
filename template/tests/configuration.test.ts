@@ -19,6 +19,9 @@ test("generated application metadata follows the single brand configuration", ()
 })
 
 test("native permissions cover independent settings and window controls", () => {
+  const settings = json("src-tauri/capabilities/settings.json")
+  expect(settings.windows).toEqual(["settings"])
+  expect(settings.permissions).toContain("core:window:allow-hide")
   expect(capabilities.windows).toContain("main")
   expect(capabilities.windows).toContain("settings")
   for (const permission of ["alwith-store:default", "alwith-desktop-shell:default", "core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize", "core:webview:allow-create-webview-window"]) {

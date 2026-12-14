@@ -1,4 +1,5 @@
 fn main() {
+    println!("cargo:rerun-if-changed=capabilities");
     // The hasgard-testing capability is compiled only with that feature, so release builds never grant it.
     let pattern = if std::env::var_os("CARGO_FEATURE_HASGARD_TESTING").is_some() {
         "./capabilities/**/*.json"
