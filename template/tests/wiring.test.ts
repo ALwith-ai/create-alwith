@@ -3,6 +3,7 @@ import { afterEach, expect, mock, test } from "bun:test"
 // Mock only the native boundary. Import the application's real wiring and public packages.
 // No Runtime, engine process, filesystem state or credentials are opened by this suite.
 type Frame = { id: number; method: string; params?: Record<string, unknown> }
+const storeChangedEvent = "plugin:alwith-store:store-changed"
 const handlers = new Map<string, Set<(event: { payload: any }) => void>>()
 const calls: Array<{ command: string; args: any }> = []
 const frames: Frame[] = []
@@ -42,7 +43,7 @@ mock.module("@tauri-apps/api/core", () => ({
       case "plugin:alwith-store|store_entries": return { ...values }
       case "plugin:alwith-store|store_set":
         values[args.key] = args.value
-        emit("store-changed", { store: args.store, key: args.key, value: args.value })
+        emit(storeChangedEvent, { store: args.store, key: args.key, value: args.value })
         return
       case "plugin:alwith-store|store_delete": delete values[args.key]; return
       case "plugin:alwith-store|store_reload": return
@@ -116,11 +117,11 @@ test("settings round-trip through named storage and propagate cross-window chang
   await settings.set("acceptance.fixture", "dark")
   await settings.reload()
   expect(await settings.get("acceptance.fixture")).toBe("dark")
-  emit("store-changed", { store: "another-store", key: "acceptance.fixture", value: "ignored" })
-  emit("store-changed", { store: "settings", key: "acceptance.fixture", value: "light" })
+  emit(storeChangedEvent, { store: "another-store", key: "acceptance.fixture", value: "ignored" })
+  emit(storeChangedEvent, { store: "settings", key: "acceptance.fixture", value: "light" })
   expect(changes).toEqual(["dark", "light"])
   unsubscribe()
-  emit("store-changed", { store: "settings", key: "acceptance.fixture", value: "ignored" })
+  emit(storeChangedEvent, { store: "settings", key: "acceptance.fixture", value: "ignored" })
   expect(changes).toHaveLength(2)
   await settings.delete("acceptance.fixture")
   expect(await settings.has("acceptance.fixture")).toBe(false)
