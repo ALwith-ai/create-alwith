@@ -71,8 +71,8 @@ export function useChatHost(report: (message: string) => void, openSession?: (id
         current: () => getCurrentWebviewWindow().isFocused(),
         subscribe: listener => getCurrentWebviewWindow().onFocusChanged(({ payload }) => listener(payload))
       },
-      saveFile: async (name, data) => { await chatCommands.saveFile({ name, data }) },
-      writeTextAttachment: (name, text) => chatCommands.writeTextAttachment({ name, text }),
+      saveFile: async (name, data) => { await chatCommands.saveFile(name, data) },
+      writeTextAttachment: (name, text) => chatCommands.writeTextAttachment(name, text),
       openSession,
       openImage: openLink,
       chooseFolder,

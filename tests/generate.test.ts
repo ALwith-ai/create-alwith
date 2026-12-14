@@ -77,7 +77,7 @@ test("expands a complete chat preset offline and derives all brand configuration
   // Created without auto update: the shell is built without its updater.
   expect(cargo).toMatch(/^alwith-desktop-shell = \{ version = "\d+\.\d+", default-features = false \}$/m);
   expect(cargo).not.toContain("node_modules");
-  expect(cargo).toContain('tauri-runtime-wry = "3.0.0-alpha.6"');
+  expect(cargo).toContain('tauri-runtime-wry = "3.0.0-alpha.7"');
   expect(cargo).not.toContain("tauri-runtime-cef");
   expect(await readFile(join(directory, "scripts/stage.ts"), "utf8")).toContain('for (const module of ["extension", "fs", "auth"])');
   expect(
