@@ -60,10 +60,11 @@ export function useChatHost(report: (message: string) => void, openSession?: (id
     () => ({
       ...base,
       capacityRetryMode: "manual",
-      filePatchOperation: fsCommands.workspacePatchOperation,
+      filePatchOperation: ({ root, operationId, patches, reverse }) =>
+        fsCommands.workspacePatchOperation(root, operationId, patches, reverse),
       // Another window's undo is a workspace change with no subscriber of its own.
       watchFilePatches: listener =>
-        fsEvents["workspace:change"].listen(({ payload }) => {
+        fsEvents.workspaceChange.listen(({ payload }) => {
           if (payload.subscriptionIds === null) listener()
         }),
       acknowledgeRead: (id, version) => runtimePort().markRead(id, version),
