@@ -30,7 +30,7 @@ log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "3.0.0-alpha.7", features = ["protocol-asset"] }
-tauri-plugin-dialog = "3.0.0-alpha.4"
+tauri-plugin-dialog = { version = "3.0.0-alpha.4", default-features = false, features = ["xdg-portal"] }
 tauri-plugin-http = "3.0.0-alpha.3"
 tauri-plugin-log = "3.0.0-alpha.3"
 tauri-plugin-os = "3.0.0-alpha.3"
@@ -38,14 +38,6 @@ tauri-plugin-opener = "3.0.0-alpha.3"
 # alwith:updates:begin
 tauri-plugin-updater = { version = "3.0.0-alpha.3", default-features = false, features = ["system-proxy"] }
 # alwith:updates:end
-tauri-plugin-hasgard = { version = "0.8", optional = true }
+tauri-plugin-hasgard = { version = "0.8.5", optional = true, features = ["wry"] }
 tauri-runtime-wry = "3.0.0-alpha.7"
 tokio = { version = "1", features = ["full"] }
-
-# The third-party snapshot below is not part of this package's workspace.
-[workspace]
-exclude = ["patches/tauri-plugin-dialog"]
-
-[patch.crates-io]
-# rfd 0.18, which Tauri 3.0.0-alpha.7 needs; see patches/tauri-plugin-dialog/PATCH.md.
-tauri-plugin-dialog = { path = "patches/tauri-plugin-dialog" }
