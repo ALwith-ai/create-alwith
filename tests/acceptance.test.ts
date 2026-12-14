@@ -15,6 +15,10 @@ for (const auth of ["alwith", "none"] as const) {
         expect(manifest.scripts.test).toBe("bun test ./tests")
         expect(manifest.scripts["verify:native"]).toBe("bun scripts/verify.ts --native")
         const baseline = JSON.parse(await readFile(join(directory, ".alwith/template.json"), "utf8"))
+        const navigation = await readFile(join(directory, "src/layout/navigation.tsx"), "utf8")
+        expect(navigation).toContain('chat("plugins.catalog.customize")')
+        expect(navigation).toContain("onClick={onOpenPlugins}")
+        expect(await readFile(join(directory, "src/App.tsx"), "utf8")).toContain('onOpenPlugins={() => { setLeadingPage("plugins"); setScreen("leading") }}')
         for (const path of ["tests/wiring.test.ts", "tests/configuration.test.ts", "tests/desktop/main.toml", "tests/desktop/settings.toml", "scripts/verify.ts", "docs/testing.md"]) {
           expect(baseline.files.find((file: { path: string }) => file.path === path)?.source).toBe("template")
           expect(await Bun.file(join(directory, path)).exists()).toBe(true)

@@ -31,6 +31,7 @@ test("native permissions cover independent settings and window controls", () => 
 
 test("account and Vibemon dependencies and permissions follow enabled modules", () => {
   const enabled = app.modules.includes("auth")
+  if (enabled) expect(readFileSync(resolve(root, "src/App.tsx"), "utf8")).toContain('onOpenCenter={() => { setLeadingPage("vibemon"); setScreen("leading") }}')
   expect(Boolean(pkg.dependencies["@alwith/module-auth"])).toBe(enabled)
   expect(permissions.includes("alwith-auth:default")).toBe(enabled)
   expect(permissions.includes("alwith-auth:vibemon")).toBe(enabled)

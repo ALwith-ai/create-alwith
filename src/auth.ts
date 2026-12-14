@@ -29,6 +29,7 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     .replace(/  useEffect\(\(\) => \{\n    let active = true\n    const onOpen[\s\S]*?\n  \}, \[show\]\)\n/, "")
     .replace(/  useEffect\(\(\) => \{\n    if \(vibemonReady\)[\s\S]*?\n  \}, \[vibemonReady, selected, chatVisible\]\)\n/, "")
     .replace('useState<LeadingPage>("vibemon")', 'useState<LeadingPage>("plugins")')
+    .replace('onScreenChange={(next, campaign?: "vibemon") => { if (campaign) setLeadingPage(campaign); setScreen(next) }}', 'onScreenChange={setScreen}')
     .replaceAll(" vibemonReady={vibemonReady}", "")
     .replace(' onVibemon={() => { setLeadingPage("vibemon"); setScreen("leading") }}', "")
     .replace(/ onShowVibemon=\{\(\) => \{ void requestVibemon\("open-vibemon"\)[^\n]*?\.catch\(report\) \}\}/, "")
@@ -40,7 +41,6 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     /^  AccountLanguageMenu,\n/m,
     /^  AccountMenu,\n/m,
     /^  AccountMenuGroup,\n/m,
-    /^  MENU_HIGHLIGHT,\n/m,
     /^import \{ changeLanguage, LANGUAGES \} from "\.\.\/i18n"\n/m,
   ].reduce((text: string, pattern) => strip(text, pattern), strip(source, "const { t, i18n } = useTranslation()", "const { t } = useTranslation()")));
   await edit("src/layout/leading.tsx", source => source

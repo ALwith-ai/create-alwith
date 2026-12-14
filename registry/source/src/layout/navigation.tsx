@@ -1,5 +1,7 @@
 import appIcon from "@/generated/app-icon"
 import { sessionGroup } from "@alwith/module-chat/client"
+import { Pane } from "@alwith/module-chat/plugins"
+import { ScrollArea } from "@base-ui/react/scroll-area"
 import { AddToCollectionAction, CollectionPanel, CreateCollectionMenu, useDispatchCollection, useReportCollection } from "@alwith/module-chat/collections"
 import {
   AccountLanguageMenu,
@@ -27,7 +29,7 @@ import {
 } from "@alwith/module-chat/session-list"
 import { openDesktopGuide } from "@alwith/module-desktop-shell/native"
 import { DesktopNavigationFooter } from "@alwith/module-desktop-shell/react"
-import { ActivityIcon, FolderIcon, FolderMinusIcon, LifeBuoyIcon, PawPrintIcon, PlusIcon, SettingsIcon, StarIcon } from "lucide-react"
+import { ActivityIcon, BriefcaseIcon, FolderIcon, FolderMinusIcon, LifeBuoyIcon, PawPrintIcon, PlusIcon, SettingsIcon, StarIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -35,6 +37,7 @@ import app from "../../alwith.app.json"
 import { logoutPlatform, usePlatformAuth } from "../auth/store"
 import { useClient } from "../client"
 import { changeLanguage, LANGUAGES } from "../i18n"
+import type { LeadingPage } from "./leading"
 
 /** U's hover-card actions on a session row: 收藏, and inside a group, remove from it. */
 function SessionRowActions({ sessionRow, collectionId }: { sessionRow: SessionSummary; collectionId?: string }) {
@@ -56,7 +59,9 @@ function SessionRowActions({ sessionRow, collectionId }: { sessionRow: SessionSu
 }
 
 /** The persistent Atlas navigation column: U's header, Collections, Chats and Activity panels and account menu, from module-chat. */
-export function Navigation({ selectedId, screen, onSwitchScreen, onNew, onNewInCollection, onSelect, onSettings, onVibemon, onShowVibemon, vibemonReady }: {
+export function Navigation({ selectedId, screen, leadingPage, onOpenPlugins, onSwitchScreen, onNew, onNewInCollection, onSelect, onSettings, onVibemon, onShowVibemon, vibemonReady }: {
+  leadingPage: LeadingPage
+  onOpenPlugins: () => void
   selectedId: string | null
   screen: "main" | "leading"
   onSwitchScreen: () => void
@@ -99,11 +104,15 @@ export function Navigation({ selectedId, screen, onSwitchScreen, onNew, onNewInC
     <>
       <div className="desktop-shell-navigation-header">
         <NavigationHeader
-          title={app.productName}
+          title={<span className="ps-2">{app.productName}</span>}
           actions={[{ key: "new", icon: <PlusIcon />, label: t("newChat"), shortcut: "CmdOrCtrl+N", onClick: onNew }]}
         >
+          <NavigationItemButton active={screen === "leading" && (leadingPage === "plugins" || leadingPage === "extensions")} className={MENU_HIGHLIGHT} onClick={onOpenPlugins}>
+            <NavigationLeading><BriefcaseIcon /></NavigationLeading>
+            <span>{chat("plugins.catalog.customize")}</span>
+          </NavigationItemButton>
           {vibemonReady && (
-            <NavigationItemButton className={`${MENU_HIGHLIGHT}`} onClick={onVibemon}>
+            <NavigationItemButton active={screen === "leading" && leadingPage === "vibemon"} className={MENU_HIGHLIGHT} onClick={onVibemon}>
               <NavigationLeading><PawPrintIcon /></NavigationLeading>
               <span>{t("vibemon")}</span>
             </NavigationItemButton>
@@ -118,8 +127,8 @@ export function Navigation({ selectedId, screen, onSwitchScreen, onNew, onNewInC
         trailing={view === "sessions" ? <SessionListFilter onCollapseAll={() => expansion.reset?.()} /> : view === "collections" ? <CreateCollectionMenu /> : undefined}
         notifications={activityNotification ? new Set(["activity"]) : undefined}
       />
-      <div ref={setViewport} className="desktop-shell-navigation-list">
-        <NavigationStack>
+      <Pane className="session-list-scroll" viewportRef={setViewport} viewportClassName="desktop-shell-navigation-list px-0">
+        <ScrollArea.Content render={<NavigationStack />} style={{ minWidth: 0 }}>
           {view === "collections" ? (
             <CollectionPanel
               renderRow={(sessionRow, onHoverCardOpenChange, collectionId) => (
@@ -140,8 +149,8 @@ export function Navigation({ selectedId, screen, onSwitchScreen, onNew, onNewInC
           ) : (
             <SessionList selectedId={selectedId} onSelect={onSelect} viewport={viewport} expansion={expansion} rowActions={(row) => <SessionRowActions sessionRow={row} />} />
           )}
-        </NavigationStack>
-      </div>
+        </ScrollArea.Content>
+      </Pane>
       <DesktopNavigationFooter>
         <NavigationScreenSwitch screen={screen} onSwitch={onSwitchScreen} />
         <div data-sidebar-footer-row className="flex h-[var(--navigation-row-height)] items-center gap-0.5">

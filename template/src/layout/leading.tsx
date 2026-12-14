@@ -6,7 +6,7 @@ import { ExtensionNavigation, ExtensionPage, ExtensionsHostProvider, ExtensionsS
 import { pickLocalExtension } from "@alwith/module-extension/tauri"
 import { ask } from "@tauri-apps/plugin-dialog"
 import { ArchiveIcon, LayoutGridIcon, PawPrintIcon } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
@@ -33,10 +33,10 @@ export function LeadingScreen({ page, onPageChange, vibemonReady, cwd }: {
   const reportError = (error: unknown) => host.reportError?.(error)
   // The extension runtime belongs to the webview; this screen mirrors its state and starts it once.
   const ext = useExtensions(extensions.getRuntime(), extensions.start, reportError)
-  const [extensionView, setExtensionView] = useState<string | null>(null)
+  const [selectedExtension, setExtensionView] = useState<string | null>(null)
+  const extensionView = page === "extensions" ? selectedExtension : null
   const [toolboxVisited, setToolboxVisited] = useState(false)
   const openToolbox = (next: "plugins" | "extensions") => {
-    setToolboxVisited(true)
     setExtensionView(null)
     onPageChange(next)
   }
@@ -50,6 +50,9 @@ export function LeadingScreen({ page, onPageChange, vibemonReady, cwd }: {
     { id: "archives", label: chat("sessionList.archives.title"), icon: ArchiveIcon, onClick: () => onPageChange("archives") }
   ]
   const toolbox = page === "plugins" || page === "extensions"
+  useEffect(() => {
+    if (toolbox) setToolboxVisited(true)
+  }, [toolbox])
   const navigation = (
     <LeadingNavigation
       label={t("leadingNavigation")}
@@ -78,7 +81,7 @@ export function LeadingScreen({ page, onPageChange, vibemonReady, cwd }: {
       <DesktopLeading navigation={navigation}>
         {page === "archives" && <ArchivedSessions />}
         {page === "vibemon" && vibemonReady && <VibemonCenter />}
-        {toolboxVisited && (
+        {(toolbox || toolboxVisited) && (
           <div className={toolbox && extensionView === null ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
             <PluginsProvider host={pluginsHost} client={client} store={pluginsStore}>
               <PluginsPage

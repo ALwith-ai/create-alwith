@@ -226,7 +226,7 @@ export function App() {
       <CollectionProvider store={collections}>
       <Shell
         leading={<LeadingScreen page={leadingPage} onPageChange={setLeadingPage} vibemonReady={vibemonReady} cwd={session?.cwd ?? null} />}
-        navigation={<Navigation selectedId={selected} screen={screen} onSwitchScreen={() => setScreen(screen === "main" ? "leading" : "main")} onNew={() => void newChat()} onNewInCollection={(collectionId) => void newChat(undefined, collectionId)} onSelect={(row) => void select(row)} onSettings={() => { void openDesktopSettings(t("settings")).catch(report) }} onVibemon={() => { setLeadingPage("vibemon"); setScreen("leading") }} onShowVibemon={() => { void requestVibemon("open-vibemon").then(result => { if (result === "unavailable") { setLeadingPage("vibemon"); setScreen("leading") } }).catch(report) }} vibemonReady={vibemonReady} />}
+        navigation={<Navigation selectedId={selected} screen={screen} leadingPage={leadingPage} onOpenPlugins={() => { setLeadingPage("plugins"); setScreen("leading") }} onSwitchScreen={() => setScreen(screen === "main" ? "leading" : "main")} onNew={() => void newChat()} onNewInCollection={(collectionId) => void newChat(undefined, collectionId)} onSelect={(row) => void select(row)} onSettings={() => { void openDesktopSettings(t("settings")).catch(report) }} onVibemon={() => { setLeadingPage("vibemon"); setScreen("leading") }} onShowVibemon={() => { void requestVibemon("open-vibemon").then(result => { if (result === "unavailable") { setLeadingPage("vibemon"); setScreen("leading") } }).catch(report) }} vibemonReady={vibemonReady} />}
         panes={[
           {
             id: "chat",
@@ -271,9 +271,9 @@ export function App() {
             )
           }
         ]}
-        trailing={vibemonReady && <VibemonLounge active={region === "trailing"} onOpenCenter={() => setScreen("leading")} onSend={async (vibemonId, dropCenter) => { await requestVibemon("open-from-lounge", {vibemonId, dropCenter}) }} />}
+        trailing={vibemonReady && <VibemonLounge active={region === "trailing"} onOpenCenter={() => { setLeadingPage("vibemon"); setScreen("leading") }} onSend={async (vibemonId, dropCenter) => { await requestVibemon("open-from-lounge", {vibemonId, dropCenter}) }} />}
         screen={screen}
-        onScreenChange={setScreen}
+        onScreenChange={(next, campaign?: "vibemon") => { if (campaign) setLeadingPage(campaign); setScreen(next) }}
         onRegionChange={setRegion}
         zoom={zoom}
       />
