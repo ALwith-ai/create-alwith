@@ -67,7 +67,10 @@ export async function generateProjectWithResult(options: GenerateOptions): Promi
     if (options.signal?.aborted) throw new GenerateError("CANCELLED", "Generation cancelled")
   }
   progress("validate")
-  const manifest = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8")) as {
+    name: string
+    version: string
+  }
   let config: AppConfig
   let auth: AuthMode
   let keys: { directory: string; pair: ReturnType<typeof generateUpdaterKeys> } | undefined
@@ -155,7 +158,7 @@ export async function generateProjectWithResult(options: GenerateOptions): Promi
       }
     }
     const componentsPath = join(output, "components.json")
-    const components = JSON.parse(await readFile(componentsPath, "utf8"))
+    const components = JSON.parse(await readFile(componentsPath, "utf8")) as { registries: Record<string, string> }
     components.registries["@alwith"] =
       `https://cdn.jsdelivr.net/npm/create-alwith@${manifest.version}/registry/built/{name}.json`
     await writeFile(componentsPath, JSON.stringify(components, null, 2) + "\n")
@@ -172,7 +175,10 @@ export async function generateProjectWithResult(options: GenerateOptions): Promi
     progress("configure")
     // The private key lives outside the project (never committed); only its public half enters alwith.app.json.
     if (keys) privateKey = await writeUpdaterKeys(keys.directory, config.name, keys.pair)
-    const templateManifest = JSON.parse(await readFile(join(output, "package.json"), "utf8"))
+    const templateManifest = JSON.parse(await readFile(join(output, "package.json"), "utf8")) as {
+      name: string
+      devDependencies: { shadcn: string }
+    }
     await configureProject(output, { icons: false })
     await configureLockfiles(output, templateManifest.name, config.name, config.version)
     const files: Array<{ path: string; owner: "generator" | "user"; source: string; sha256: string }> = []

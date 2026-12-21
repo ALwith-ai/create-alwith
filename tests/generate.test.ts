@@ -16,21 +16,42 @@ async function destination() {
   roots.push(root)
   return join(root, "app")
 }
+type Dependencies = Record<string, string>
+type PackageManifest = {
+  name: string
+  overrides: unknown
+  dependencies: Dependencies
+  devDependencies: Dependencies
+  optionalDependencies: Dependencies
+}
+type TauriConfig = {
+  productName: string
+  identifier: string
+  mainBinaryName: string
+  app: { windows: Array<{ transparent: boolean }> }
+  plugins: { updater: unknown }
+  bundle: { resources: Record<string, string>; createUpdaterArtifacts: unknown }
+}
+type Capabilities = { permissions: unknown[] }
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })))
 })
 test("expands a complete chat preset offline and derives all brand configuration", async () => {
   const directory = await destination()
   await generateProject({ ...options, directory })
-  const manifest = JSON.parse(await readFile(join(directory, "package.json"), "utf8"))
+  const manifest = JSON.parse(await readFile(join(directory, "package.json"), "utf8")) as PackageManifest
   expect(manifest.name).toBe("my-buddy")
   expect(await readFile(join(directory, "bunfig.toml"), "utf8")).toContain('linker = "hoisted"')
   expect(await readFile(join(directory, ".gitignore"), "utf8")).toContain("src-tauri/binaries")
   expect(await Bun.file(join(directory, "bunfig.toml.in")).exists()).toBe(false)
   expect(await Bun.file(join(directory, ".gitignore.in")).exists()).toBe(false)
-  const generator = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"))
-  const components = JSON.parse(await readFile(join(directory, "components.json"), "utf8"))
-  const provenance = JSON.parse(await readFile(join(directory, ".alwith/template.json"), "utf8"))
+  const generator = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
+    version: string
+  }
+  const components = JSON.parse(await readFile(join(directory, "components.json"), "utf8")) as {
+    registries: Record<string, string>
+  }
+  const provenance = JSON.parse(await readFile(join(directory, ".alwith/template.json"), "utf8")) as { shadcn: string }
   expect(components.registries["@alwith"]).toBe(
     `https://cdn.jsdelivr.net/npm/create-alwith@${generator.version}/registry/built/{name}.json`
   )
@@ -38,7 +59,7 @@ test("expands a complete chat preset offline and derives all brand configuration
   expect(manifest.dependencies["@agentclientprotocol/sdk"]).toBeUndefined()
   expect(manifest.overrides).toBeUndefined()
   expect(manifest.dependencies["@alwith/module-desktop-shell"]).toStartWith("^")
-  const conf = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8"))
+  const conf = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8")) as TauriConfig
   expect(conf.productName).toBe("My Buddy")
   expect(conf.identifier).toBe("com.example.buddy")
   expect(conf.app.windows[0].transparent).toBe(true)
@@ -48,7 +69,9 @@ test("expands a complete chat preset offline and derives all brand configuration
   expect(await readFile(join(directory, "src/vibemon.tsx"), "utf8")).toContain("VibemonWindow")
   expect(await readFile(join(directory, "src/vibemon-bubble.tsx"), "utf8")).toContain("VibemonQuickReply")
   expect(await readFile(join(directory, "src-tauri/src/lib.rs"), "utf8")).toContain("VibemonOwner::new(vibemon_owner)")
-  const capabilities = JSON.parse(await readFile(join(directory, "src-tauri/capabilities/default.json"), "utf8"))
+  const capabilities = JSON.parse(
+    await readFile(join(directory, "src-tauri/capabilities/default.json"), "utf8")
+  ) as Capabilities
   expect(capabilities.permissions).toContain("alwith-auth:vibemon")
   const cargo = await readFile(join(directory, "src-tauri/Cargo.toml"), "utf8")
   for (const plugin of ["alwith-auth", "alwith-chat", "alwith-store", "alwith-extension", "alwith-fs"])
@@ -75,7 +98,7 @@ test("configuration changes update generated names without rewriting an edited p
   const directory = await destination()
   await generateProject({ ...options, directory })
   const file = join(directory, "alwith.app.json")
-  const config = JSON.parse(await readFile(file, "utf8"))
+  const config = JSON.parse(await readFile(file, "utf8")) as { productName: string }
   config.productName = "Changed & Co"
   await writeFile(file, JSON.stringify(config))
   await writeFile(join(directory, "src/App.tsx"), "// user-owned page\n")
@@ -83,7 +106,7 @@ test("configuration changes update generated names without rewriting an edited p
   expect(await readFile(join(directory, "src/App.tsx"), "utf8")).toBe("// user-owned page\n")
   expect(await readFile(join(directory, "index.html"), "utf8")).toContain("Changed &amp; Co")
   expect(await readFile(join(directory, "src-tauri/Cargo.toml"), "utf8")).toContain('[[bin]]\nname = "my-buddy"')
-  const tauri = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8"))
+  const tauri = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8")) as TauriConfig
   expect(tauri.productName).toBe("Changed & Co")
   expect(tauri.mainBinaryName).toBe("my-buddy")
 })
@@ -120,7 +143,9 @@ test("cancellation removes only the newly created output and permits retry", asy
     })
   ).rejects.toMatchObject({ code: "CANCELLED" })
   await generateProject({ ...options, directory })
-  expect(JSON.parse(await readFile(join(directory, "alwith.app.json"), "utf8")).name).toBe(options.name)
+  expect((JSON.parse(await readFile(join(directory, "alwith.app.json"), "utf8")) as { name: string }).name).toBe(
+    options.name
+  )
 })
 
 test("CLI returns structured progress and result, then safely refuses the same directory", async () => {
@@ -157,7 +182,7 @@ test("CLI returns structured progress and result, then safely refuses the same d
       events: stdout
         .trim()
         .split("\n")
-        .map((line) => JSON.parse(line)),
+        .map((line) => JSON.parse(line) as { type: string; phase: string }),
       stderr,
       exitCode
     }
@@ -193,22 +218,22 @@ test("the same input produces the same ownership and recovery baseline", async (
   await generateProject({ ...options, directory: b })
   const first = await readFile(join(a, ".alwith/template.json"), "utf8")
   expect(first).toBe(await readFile(join(b, ".alwith/template.json"), "utf8"))
-  const baseline = JSON.parse(first)
-  expect(baseline.files.find((f: any) => f.path === "src/App.tsx")).toMatchObject({
+  const baseline = JSON.parse(first) as { files: Array<{ path: string; sha256: string }> }
+  expect(baseline.files.find((f) => f.path === "src/App.tsx")).toMatchObject({
     owner: "user",
     source: "registry/chat"
   })
-  expect(baseline.files.find((f: any) => f.path === "src-tauri/tauri.conf.json")).toMatchObject({
+  expect(baseline.files.find((f) => f.path === "src-tauri/tauri.conf.json")).toMatchObject({
     owner: "generator",
     source: "alwith.app.json"
   })
-  expect(baseline.files.every((f: any) => /^[a-f0-9]{64}$/.test(f.sha256))).toBe(true)
+  expect(baseline.files.every((f) => /^[a-f0-9]{64}$/.test(f.sha256))).toBe(true)
 })
 
 test("bare chat removes account code, native plugins, permissions and direct dependencies", async () => {
   const directory = await destination()
   await generateProject({ ...options, directory, auth: "none" })
-  const pkg = JSON.parse(await readFile(join(directory, "package.json"), "utf8"))
+  const pkg = JSON.parse(await readFile(join(directory, "package.json"), "utf8")) as PackageManifest
   for (const name of ["@alwith/module-auth", "@alwith/native-auth", "@tauri-apps/plugin-os"])
     expect(pkg.dependencies[name]).toBeUndefined()
   for (const path of [
@@ -237,7 +262,7 @@ test("bare chat removes account code, native plugins, permissions and direct dep
       /AuthGate|logoutPlatform|usePlatformAuth|alwith_auth|VibemonOwner|"auth"\]/
     )
   }
-  const config = JSON.parse(await readFile(join(directory, "alwith.app.json"), "utf8"))
+  const config = JSON.parse(await readFile(join(directory, "alwith.app.json"), "utf8")) as { modules: string[] }
   expect(config.modules).toEqual(["chat", "store"])
   expect(await readFile(join(directory, "bun.lock"), "utf8")).not.toMatch(/module-auth|native-auth/)
   expect(await readFile(join(directory, "src-tauri/Cargo.lock"), "utf8")).not.toMatch(/alwith-auth|alwith-auth-client/)
@@ -246,7 +271,9 @@ test("bare chat removes account code, native plugins, permissions and direct dep
   expect(await readFile(join(directory, "scripts/stage.ts"), "utf8")).toContain(
     'for (const module of ["extension", "fs"])'
   )
-  const capabilities = JSON.parse(await readFile(join(directory, "src-tauri/capabilities/default.json"), "utf8"))
+  const capabilities = JSON.parse(
+    await readFile(join(directory, "src-tauri/capabilities/default.json"), "utf8")
+  ) as Capabilities
   expect(
     capabilities.permissions.filter(
       (permission: unknown) => typeof permission === "string" && permission.startsWith("alwith-auth:")
@@ -256,7 +283,7 @@ test("bare chat removes account code, native plugins, permissions and direct dep
   expect(pkg.dependencies["@tauri-apps/plugin-http"]).toBeDefined()
   expect(capabilities.permissions.filter((value: unknown) => typeof value !== "string")).toEqual([])
   expect(await readFile(join(directory, "scripts/stage.ts"), "utf8")).toContain("stagePluginCatalogCapability(")
-  const tauri = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8"))
+  const tauri = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8")) as TauriConfig
   // The extension host ships in resources/native for every app.
   expect(tauri.bundle.resources["resources/native"]).toBe("native")
 })
@@ -285,7 +312,9 @@ test("updates write a key pair outside the project and configure the GitHub rele
     updates: { github: "example/my-buddy", keyPassword: "pw", keyDirectory }
   })
   expect(result.updates).toEqual({ github: "example/my-buddy", privateKey: join(keyDirectory, "my-buddy.key") })
-  const config = JSON.parse(await readFile(join(directory, "alwith.app.json"), "utf8"))
+  const config = JSON.parse(await readFile(join(directory, "alwith.app.json"), "utf8")) as {
+    updates: { github: string; pubkey: string }
+  }
   expect(config.updates.github).toBe("example/my-buddy")
   expect(config.updates.pubkey).toBe(await readFile(join(keyDirectory, "my-buddy.key.pub"), "utf8"))
   expect(Buffer.from(config.updates.pubkey, "base64").toString()).toStartWith(
@@ -295,7 +324,7 @@ test("updates write a key pair outside the project and configure the GitHub rele
   expect(privateKey).toMatch(/^[A-Za-z0-9+/]+=*$/)
   const tree = await Bun.$`grep -rl ${privateKey} ${directory}`.nothrow().text()
   expect(tree).toBe("")
-  const tauri = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8"))
+  const tauri = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8")) as TauriConfig
   expect(tauri.plugins.updater).toEqual({
     pubkey: config.updates.pubkey,
     endpoints: ["https://github.com/example/my-buddy/releases/latest/download/latest.json"],
@@ -319,7 +348,9 @@ test("updates write a key pair outside the project and configure the GitHub rele
   expect(await readFile(join(directory, "README.md"), "utf8")).toContain("## Releases and auto update")
   for (const path of ["src-tauri/src/lib.rs", "src-tauri/Cargo.toml", "src/settings/page.tsx", "README.md"])
     expect(await readFile(join(directory, path), "utf8")).not.toContain("alwith:updates")
-  expect(JSON.parse(await readFile(join(directory, ".alwith/template.json"), "utf8")).updates).toEqual({
+  expect(
+    (JSON.parse(await readFile(join(directory, ".alwith/template.json"), "utf8")) as { updates: unknown }).updates
+  ).toEqual({
     github: "example/my-buddy"
   })
   // An existing key is never overwritten, and nothing is generated when the input is refused.
@@ -341,16 +372,21 @@ test("updates write a key pair outside the project and configure the GitHub rele
   })
   expect(reuse.updates).toEqual({ github: "example/my-buddy" })
   expect(await Bun.file(join(keyDirectory, "reuse-buddy.key")).exists()).toBe(false)
-  expect(JSON.parse(await readFile(join(again, "alwith.app.json"), "utf8")).updates.pubkey).toBe(config.updates.pubkey)
+  expect(
+    (JSON.parse(await readFile(join(again, "alwith.app.json"), "utf8")) as { updates: { pubkey: string } }).updates
+      .pubkey
+  ).toBe(config.updates.pubkey)
 })
 
 test("without updates the generated app has no updater configuration", async () => {
   const directory = await destination()
   await generateProject({ ...options, directory })
-  const tauri = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8"))
+  const tauri = JSON.parse(await readFile(join(directory, "src-tauri/tauri.conf.json"), "utf8")) as TauriConfig
   expect(tauri.plugins).toBeUndefined()
   expect(tauri.bundle.createUpdaterArtifacts).toBeUndefined()
-  expect(JSON.parse(await readFile(join(directory, "alwith.app.json"), "utf8")).updates).toBeUndefined()
+  expect(
+    (JSON.parse(await readFile(join(directory, "alwith.app.json"), "utf8")) as { updates: unknown }).updates
+  ).toBeUndefined()
   // Auto update is a generation choice: no updater plugin, dependency, settings row or release workflow remains.
   expect(await readFile(join(directory, "src-tauri/src/lib.rs"), "utf8")).not.toContain("updater")
   expect(await readFile(join(directory, "src-tauri/Cargo.toml"), "utf8")).not.toContain("tauri-plugin-updater")
@@ -371,7 +407,7 @@ for (const auth of ["alwith", "none"] as const) {
   test(`${auth} template declares Windows binaries and a Hasgard minor range`, async () => {
     const directory = await destination()
     await generateProject({ ...options, directory, auth })
-    const pkg = await Bun.file(join(directory, "package.json")).json()
+    const pkg = (await Bun.file(join(directory, "package.json")).json()) as PackageManifest
     // Codex comes with the chat engine of @alwith/module-chat; the application never declares it.
     for (const group of [pkg.dependencies, pkg.devDependencies, pkg.optionalDependencies])
       expect(Object.keys(group).filter((name) => name.startsWith("@openai/codex"))).toEqual([])
@@ -385,7 +421,9 @@ for (const auth of ["alwith", "none"] as const) {
     expect(await Bun.file(join(directory, "src-tauri/Cargo.toml")).text()).toContain(
       'tauri-plugin-hasgard = { version = "0.8.5", optional = true, features = ["wry"] }'
     )
-    const windows = await Bun.file(join(directory, "src-tauri/tauri.windows.conf.json")).json()
+    const windows = (await Bun.file(join(directory, "src-tauri/tauri.windows.conf.json")).json()) as {
+      bundle: { targets: string[]; externalBin: string[] }
+    }
     expect(windows.bundle.targets).toEqual(["nsis"])
     // The chat engine stages the Windows sandbox helpers; the bundle still has to declare them.
     expect(await Bun.file(join(directory, "scripts/stage.ts")).text()).toContain("stageChatEngine({ triple")

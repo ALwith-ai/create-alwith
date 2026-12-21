@@ -40,10 +40,10 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
   await edit("src/App.tsx", (source) =>
     source
       .replace(/^import .* from "(?:@alwith\/module-auth[^"]*|\.\/auth\/vibemon)"\n/gm, "")
-      .replace(/^  const \[vibemonReady, setVibemonReady\] = .*\n/m, "")
-      .replace(/  useEffect\(\(\) => \{\n    let active = true\n    const onOpen[\s\S]*?\n  \}, \[show\]\)\n/, "")
+      .replace(/^ {2}const \[vibemonReady, setVibemonReady\] = .*\n/m, "")
+      .replace(/ {2}useEffect\(\(\) => \{\n {4}let active = true\n {4}const onOpen[\s\S]*?\n {2}\}, \[show\]\)\n/, "")
       .replace(
-        /  useEffect\(\(\) => \{\n    if \(vibemonReady\)[\s\S]*?\n  \}, \[vibemonReady, selected, chatVisible\]\)\n/,
+        / {2}useEffect\(\(\) => \{\n {4}if \(vibemonReady\)[\s\S]*?\n {2}\}, \[vibemonReady, selected, chatVisible\]\)\n/,
         ""
       )
       .replace('useState<LeadingPage>("vibemon")', 'useState<LeadingPage>("plugins")')
@@ -55,9 +55,9 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
   await edit("src/layout/navigation.tsx", (source) =>
     [
       /^import appIcon from "@\/generated\/app-icon"\n/m,
-      /^  AccountLanguageMenu,\n/m,
-      /^  AccountMenu,\n/m,
-      /^  AccountMenuGroup,\n/m,
+      /^ {2}AccountLanguageMenu,\n/m,
+      /^ {2}AccountMenu,\n/m,
+      /^ {2}AccountMenuGroup,\n/m,
       /^import \{ changeLanguage, LANGUAGES \} from "\.\.\/i18n"\n/m
     ].reduce(
       (text: string, pattern) => strip(text, pattern),
@@ -65,13 +65,13 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     )
   )
   await edit("src/layout/leading.tsx", (source) =>
-    strip(source, /^  onPageChange,\n  vibemonReady,\n/m, "  onPageChange,\n")
+    strip(source, /^ {2}onPageChange,\n {2}vibemonReady,\n/m, "  onPageChange,\n")
       .replace(/^import \{ VibemonCenter \}.*\n/m, "")
       .replace("ArchiveIcon, LayoutGridIcon, PawPrintIcon", "ArchiveIcon, LayoutGridIcon")
       .replace('export type LeadingPage = "vibemon" | ', "export type LeadingPage = ")
-      .replace(/^  vibemonReady: boolean\n/m, "")
-      .replace(/^    \{ id: "vibemon",.*\n/m, "")
-      .replace(/^        \{page === "vibemon" && vibemonReady && <VibemonCenter \/>\}\n/m, "")
+      .replace(/^ {2}vibemonReady: boolean\n/m, "")
+      .replace(/^ {4}\{ id: "vibemon",.*\n/m, "")
+      .replace(/^ {8}\{page === "vibemon" && vibemonReady && <VibemonCenter \/>\}\n/m, "")
   )
   await edit("src/settings-window.tsx", (source) =>
     source.replace(/^import .*initPlatformAuth.*\n/m, "").replace(/^void initPlatformAuth\(\)\n/m, "")
@@ -89,7 +89,7 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     return `${styles}\n[data-slot="navigation-campaigns"] { display: none; }\n`
   })
   await edit("package.json", (source) => {
-    const manifest = JSON.parse(source)
+    const manifest = JSON.parse(source) as { dependencies: Record<string, string> }
     for (const name of ["@alwith/module-auth", "@tauri-apps/plugin-os", "@tauri-apps/plugin-log"])
       delete manifest.dependencies[name]
     return JSON.stringify(manifest, null, 2) + "\n"
@@ -98,20 +98,20 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     source
       .replace(/^import .* from "\.\/auth\/.*"\n/gm, "")
       .replace(/^void initPlatformAuth\(\)\n/m, "")
-      .replace(/    <AuthGate>\n      <App \/>\n    <\/AuthGate>/, "    <App />")
+      .replace(/ {4}<AuthGate>\n {6}<App \/>\n {4}<\/AuthGate>/, "    <App />")
   )
   await edit("src/settings/page.tsx", (source) =>
     source
       .replace(/^import \{ logoutPlatform, usePlatformAuth \}.*\n/m, "")
-      .replace(/^  const user = usePlatformAuth.*\n/m, "")
-      .replace(/^  const \[busy, setBusy\].*\n/m, "")
-      .replace(/  async function signOut\(\) \{[\s\S]*?\n  \}\n/, "")
+      .replace(/^ {2}const user = usePlatformAuth.*\n/m, "")
+      .replace(/^ {2}const \[busy, setBusy\].*\n/m, "")
+      .replace(/ {2}async function signOut\(\) \{[\s\S]*?\n {2}\}\n/, "")
       .replace(
         "ContrastIcon, CpuIcon, InfoIcon, LogOutIcon, SlidersHorizontalIcon, UserIcon",
         "ContrastIcon, CpuIcon, InfoIcon, SlidersHorizontalIcon"
       )
-      .replace(/^    \{ id: "account",.*\n/m, "")
-      .replace(/      case "account":\n        return user \?[\s\S]*?\) : null\n/, "")
+      .replace(/^ {4}\{ id: "account",.*\n/m, "")
+      .replace(/ {6}case "account":\n {8}return user \?[\s\S]*?\) : null\n/, "")
   )
   // Only the sign-out row used the button.
   await edit("src/settings/page.tsx", (source) =>
@@ -120,13 +120,13 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
   await edit("src/layout/navigation.tsx", (source) =>
     source
       .replace(/^import \{ logoutPlatform, usePlatformAuth \}.*\n/m, "")
-      .replace(/^  const user = usePlatformAuth.*\n/m, "")
-      .replace(/^  PawPrintIcon,\n/m, "")
-      .replace(/^  onSettings,\n  onVibemon,\n  onShowVibemon,\n  vibemonReady\n\}/m, "  onSettings\n}")
-      .replace(/^  (onVibemon|onShowVibemon|vibemonReady):.*\n/gm, "")
-      .replace(/^          \{vibemonReady && \([\s\S]*?\n          \)\}\n/m, "")
+      .replace(/^ {2}const user = usePlatformAuth.*\n/m, "")
+      .replace(/^ {2}PawPrintIcon,\n/m, "")
+      .replace(/^ {2}onSettings,\n {2}onVibemon,\n {2}onShowVibemon,\n {2}vibemonReady\n\}/m, "  onSettings\n}")
+      .replace(/^ {2}(onVibemon|onShowVibemon|vibemonReady):.*\n/gm, "")
+      .replace(/^ {10}\{vibemonReady && \([\s\S]*?\n {10}\)\}\n/m, "")
       .replace(
-        /            \{user && \(\n              <AccountMenu[\s\S]*?<\/AccountMenu>\n            \)\}\n/,
+        / {12}\{user && \(\n {14}<AccountMenu[\s\S]*?<\/AccountMenu>\n {12}\)\}\n/,
         '            <NavigationItemButton onClick={onSettings}>\n              <NavigationLeading><SettingsIcon /></NavigationLeading>\n              <span>{t("settings")}</span>\n            </NavigationItemButton>\n'
       )
   )
@@ -134,14 +134,14 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
   await edit("src-tauri/src/lib.rs", (source) =>
     source
       .replace(/\nfn vibemon_owner[\s\S]*$/, "\n")
-      .replace(/^        \.plugin\(tauri_plugin_os::init\(\)\)\n/gm, "")
+      .replace(/^ {8}\.plugin\(tauri_plugin_os::init\(\)\)\n/gm, "")
       .replace(
-        /\.plugin\(alwith_store::init\(\)\)\n        \/\/ ALwith account[^\n]*\n        \.plugin\(alwith_auth::init\([\s\S]*?\n        \}\)\);/,
+        /\.plugin\(alwith_store::init\(\)\)\n {8}\/\/ ALwith account[^\n]*\n {8}\.plugin\(alwith_auth::init\([\s\S]*?\n {8}\}\)\);/,
         ".plugin(alwith_store::init());"
       )
   )
   await edit("src-tauri/capabilities/default.json", (source) => {
-    const value = JSON.parse(source)
+    const value = JSON.parse(source) as { windows: string[]; description: string; permissions: unknown[] }
     value.windows = ["main", "settings"]
     value.description = "Chat window: Runtime relay, logs, opening links and local preferences"
     // The only scoped permission is HTTP to the ALwith API; the plugin catalog's own is staged from the chat module.

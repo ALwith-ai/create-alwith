@@ -18,10 +18,14 @@ for (const auth of ["alwith", "none"] as const) {
           identifier: `test.${name.replaceAll("-", ".")}`,
           auth
         })
-        const manifest = JSON.parse(await readFile(join(directory, "package.json"), "utf8"))
+        const manifest = JSON.parse(await readFile(join(directory, "package.json"), "utf8")) as {
+          scripts: Record<string, string>
+        }
         expect(manifest.scripts.test).toBe("bun test ./tests")
         expect(manifest.scripts["verify:native"]).toBe("bun scripts/verify.ts --native")
-        const baseline = JSON.parse(await readFile(join(directory, ".alwith/template.json"), "utf8"))
+        const baseline = JSON.parse(await readFile(join(directory, ".alwith/template.json"), "utf8")) as {
+          files: Array<{ path: string; source: string }>
+        }
         const navigation = await readFile(join(directory, "src/layout/navigation.tsx"), "utf8")
         const styles = await readFile(join(directory, "src/index.css"), "utf8")
         expect(styles.includes('[data-slot="navigation-campaigns"] { display: none; }')).toBe(auth === "none")
@@ -55,7 +59,7 @@ for (const auth of ["alwith", "none"] as const) {
         expect(valid.exitCode).toBe(0)
         // Deliberate regression: generated tests must fail when native permissions disappear.
         const path = join(directory, "src-tauri/capabilities/default.json")
-        const capabilities = JSON.parse(await readFile(path, "utf8"))
+        const capabilities = JSON.parse(await readFile(path, "utf8")) as { permissions: unknown[] }
         capabilities.permissions = capabilities.permissions.filter(
           (permission: unknown) => permission !== "core:window:allow-start-dragging"
         )

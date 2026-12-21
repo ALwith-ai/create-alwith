@@ -65,7 +65,7 @@ test("an existing brand config and icon reproduce the app without copying its so
       identifier: config.identifier,
       configFile: join(root, "alwith.app.json")
     })
-    const actual = JSON.parse(await readFile(join(output, "alwith.app.json"), "utf8"))
+    const actual = JSON.parse(await readFile(join(output, "alwith.app.json"), "utf8")) as Record<string, unknown>
     for (const [key, value] of Object.entries(config)) expect(actual[key]).toEqual(value)
     expect(await readFile(join(output, "assets/icon.svg"), "utf8")).toBe(icon)
     const second = await generateProject({
@@ -80,7 +80,8 @@ test("an existing brand config and icon reproduce the app without copying its so
     )
     expect(await Bun.file(join(output, "private-source.ts")).exists()).toBe(false)
     expect(
-      JSON.parse(await readFile(join(output, "package.json"), "utf8")).dependencies["@alwith/module-auth"]
+      (JSON.parse(await readFile(join(output, "package.json"), "utf8")) as { dependencies: Record<string, string> })
+        .dependencies["@alwith/module-auth"]
     ).toBeUndefined()
   } finally {
     await rm(root, { recursive: true, force: true })

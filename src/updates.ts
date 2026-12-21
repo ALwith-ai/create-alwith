@@ -69,7 +69,10 @@ export async function writeUpdaterKeys(directory: string, name: string, keys: Up
     await writeFile(path, keys.privateKey, { flag: "wx", mode: 0o600 })
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EEXIST")
-      throw new Error(`An updater key already exists at ${path}; move it away or pass --pubkey to reuse its public key`)
+      throw new Error(
+        `An updater key already exists at ${path}; move it away or pass --pubkey to reuse its public key`,
+        { cause: error }
+      )
     throw error
   }
   await writeFile(`${path}.pub`, keys.pubkey, { flag: "w", mode: 0o644 })
