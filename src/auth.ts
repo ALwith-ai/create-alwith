@@ -24,6 +24,19 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
   await rm(join(root, "src/auth"), { recursive: true, force: true })
   for (const file of ["vibemon.html", "vibemon-bubble.html", "src/vibemon.tsx", "src/vibemon-bubble.tsx"])
     await rm(join(root, file), { force: true })
+  const appRemovals: [RegExp, string][] = [
+    [
+      /onScreenChange=\{\(next, campaign\?: "vibemon"\) => \{\n +if \(campaign\) setLeadingPage\(campaign\)\n +setScreen\(next\)\n +\}\}/,
+      "onScreenChange={setScreen}"
+    ],
+    [/^ +vibemonReady=\{vibemonReady\}\n/gm, ""],
+    [/^ +onVibemon=\{\(\) => \{\n +setLeadingPage\("vibemon"\)\n +setScreen\("leading"\)\n +\}\}\n/m, ""],
+    [/^ +onShowVibemon=\{\(\) => \{\n +void requestVibemon\("open-vibemon"\)[\s\S]*?\.catch\(report\)\n +\}\}\n/m, ""],
+    [/^ +trailing=\{\n +vibemonReady && \(\n +<VibemonLounge[\s\S]*?\n +\)\n +\}\n/m, ""]
+  ]
+  await edit("src/App.tsx", (source) =>
+    appRemovals.reduce((text, [pattern, replacement]) => strip(text, pattern, replacement), source)
+  )
   await edit("src/App.tsx", (source) =>
     source
       .replace(/^import .* from "(?:@alwith\/module-auth[^"]*|\.\/auth\/vibemon)"\n/gm, "")
@@ -34,14 +47,6 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
         ""
       )
       .replace('useState<LeadingPage>("vibemon")', 'useState<LeadingPage>("plugins")')
-      .replace(
-        'onScreenChange={(next, campaign?: "vibemon") => { if (campaign) setLeadingPage(campaign); setScreen(next) }}',
-        "onScreenChange={setScreen}"
-      )
-      .replaceAll(" vibemonReady={vibemonReady}", "")
-      .replace(' onVibemon={() => { setLeadingPage("vibemon"); setScreen("leading") }}', "")
-      .replace(/ onShowVibemon=\{\(\) => \{ void requestVibemon\("open-vibemon"\)[^\n]*?\.catch\(report\) \}\}/, "")
-      .replace(/^        trailing=\{vibemonReady && <VibemonLounge.*\n/m, "")
   )
   // What only the removed account code used: the region state, the account menu and its language list.
   await edit("src/App.tsx", (source) =>
@@ -60,11 +65,10 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     )
   )
   await edit("src/layout/leading.tsx", (source) =>
-    source
+    strip(source, /^  onPageChange,\n  vibemonReady,\n/m, "  onPageChange,\n")
       .replace(/^import \{ VibemonCenter \}.*\n/m, "")
       .replace("ArchiveIcon, LayoutGridIcon, PawPrintIcon", "ArchiveIcon, LayoutGridIcon")
       .replace('export type LeadingPage = "vibemon" | ', "export type LeadingPage = ")
-      .replace("page, onPageChange, vibemonReady, cwd }", "page, onPageChange, cwd }")
       .replace(/^  vibemonReady: boolean\n/m, "")
       .replace(/^    \{ id: "vibemon",.*\n/m, "")
       .replace(/^        \{page === "vibemon" && vibemonReady && <VibemonCenter \/>\}\n/m, "")
@@ -73,11 +77,9 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     source.replace(/^import .*initPlatformAuth.*\n/m, "").replace(/^void initPlatformAuth\(\)\n/m, "")
   )
   await edit("src/i18n.ts", (source) =>
-    source
-      .replace(/^import .*vibemonLocales.*\n/m, "")
-      .replace(/^for \(const language.*vibemonLocales.*\n/m, "")
-      .replace(/ showDesktopVibemon: "[^"]*", vibemon: "Vibemon",/g, "")
+    source.replace(/^import .*vibemonLocales.*\n/m, "").replace(/^for \(const language.*vibemonLocales.*\n/m, "")
   )
+  await edit("src/i18n.ts", (source) => strip(source, /^ +showDesktopVibemon: "[^"]*",\n +vibemon: "Vibemon",\n/gm))
   await edit("src/index.css", (source) => {
     const styles = source
       .split("\n")
@@ -119,8 +121,8 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
     source
       .replace(/^import \{ logoutPlatform, usePlatformAuth \}.*\n/m, "")
       .replace(/^  const user = usePlatformAuth.*\n/m, "")
-      .replace("LifeBuoyIcon, PawPrintIcon, ", "LifeBuoyIcon, ")
-      .replace("onSelect, onSettings, onVibemon, onShowVibemon, vibemonReady }", "onSelect, onSettings }")
+      .replace(/^  PawPrintIcon,\n/m, "")
+      .replace(/^  onSettings,\n  onVibemon,\n  onShowVibemon,\n  vibemonReady\n\}/m, "  onSettings\n}")
       .replace(/^  (onVibemon|onShowVibemon|vibemonReady):.*\n/gm, "")
       .replace(/^          \{vibemonReady && \([\s\S]*?\n          \)\}\n/m, "")
       .replace(
@@ -155,11 +157,10 @@ export async function configureAuth(root: string, mode: AuthMode): Promise<void>
       .replace('for (const module of ["extension", "fs", "auth"])', 'for (const module of ["extension", "fs"])')
   )
   await edit("vite.config.ts", (source) =>
-    source
-      .replace(', "@alwith/module-auth"', "")
-      .replace(
-        /^  build:.*\n/m,
-        '  build: {target: "esnext", minify: !debug, sourcemap: debug, rolldownOptions: {input: {main: "index.html", settings: "settings.html", guide: "guide.html"}}},\n'
-      )
+    strip(
+      source.replace(', "@alwith/module-auth"', ""),
+      /(guide: "guide\.html"),\n +vibemon: "vibemon\.html",\n +bubble: "vibemon-bubble\.html"/,
+      "$1"
+    )
   )
 }

@@ -2,23 +2,23 @@
   "items": [
     {
       "name": "login",
-      "sha256": "6fb56b96fc53af59deb6a7d6151da2793b279c3c54e5e2da9794b247d274baac"
+      "sha256": "4c73d81b11b2e8335eed9cccdc596adb8468dc228d9a8a676b5afe0ca3ebf27b"
     },
     {
       "name": "chat",
-      "sha256": "4cb647039b0b2565408731d3b4eaa3da992147c059ab4e2a0bc601f9725fe656"
+      "sha256": "0262e91447b8c2588729fedf62dd753806838893a2ebafdc996ef48bcd2fcbd6"
     },
     {
       "name": "sidebar",
-      "sha256": "39ee005c59c893df5457000a0d3be2fb4dc045653fc0f2758fc41f746146a686"
+      "sha256": "71c62a93df8d0b4f9cfdd500041337fb972c7e9556ef30fefc316ed654edc16f"
     },
     {
       "name": "shell",
-      "sha256": "6d9ccf382d7361a3c57294d291ebff0d909a8707bf695c988aa494fb79441bc6"
+      "sha256": "cc0717c145b76a6cf8e985fcdfe62f3f98473b75ba5619b41d2c4f0b1596fcc0"
     },
     {
       "name": "settings",
-      "sha256": "e1f9aaa12a097a2d5c3b9d1ef87fa7737e0f986d030499ed36e45c2f64dab308"
+      "sha256": "81cfb6a783c8034a0cad852f352f1d8ef075a62fca2aff267d59e3e6db7d70b5"
     }
   ]
 }

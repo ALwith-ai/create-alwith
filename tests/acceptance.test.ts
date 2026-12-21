@@ -28,8 +28,8 @@ for (const auth of ["alwith", "none"] as const) {
         expect(navigation.includes("onClick={onVibemon}")).toBe(auth === "alwith")
         expect(navigation).toContain('chat("plugins.catalog.customize")')
         expect(navigation).toContain("onClick={onOpenPlugins}")
-        expect(await readFile(join(directory, "src/App.tsx"), "utf8")).toContain(
-          'onOpenPlugins={() => { setLeadingPage("plugins"); setScreen("leading") }}'
+        expect(await readFile(join(directory, "src/App.tsx"), "utf8")).toMatch(
+          /onOpenPlugins=\{\(\) => \{\n +setLeadingPage\("plugins"\)\n +setScreen\("leading"\)\n +\}\}/
         )
         for (const path of [
           "tests/wiring.test.ts",

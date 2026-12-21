@@ -5,6 +5,9 @@ const child = Bun.spawn(["bunx", "--bun", "shadcn@^4.23", "build", "--output", "
   stderr: "inherit"
 })
 if ((await child.exited) !== 0) throw new Error("Registry build failed")
+// Hash the snapshot in the repo's canonical format so a later `bun fmt` leaves it byte-identical.
+const fmt = Bun.spawn(["bun", "fmt", "registry/built"], { stdout: "inherit", stderr: "inherit" })
+if ((await fmt.exited) !== 0) throw new Error("Registry format failed")
 const source = JSON.parse(await readFile("registry.json", "utf8"))
 const items = await Promise.all(
   source.items.map(async (item: { name: string }) => ({
