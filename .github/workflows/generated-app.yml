@@ -1,20 +1,8 @@
 name: Generated macOS apps
 on:
-  push:
-    branches: [main]
-    paths:
-      [
-        "src/**",
-        "locks/**",
-        "template/**",
-        "registry/**",
-        "tests/**",
-        "package.json",
-        "bun.lock",
-        ".github/workflows/generated-app.yml"
-      ]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
