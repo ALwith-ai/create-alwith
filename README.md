@@ -42,7 +42,7 @@ Bun/Tauri workflow and is optional; each generated project includes its own READ
 
 ## Development
 
-Use Bun 1.4.5. `bun run check:source` validates the source distribution and registry snapshots without installing platform dependencies. `bun install` and `bun run test` exercise offline project generation. The test command is scoped to generator tests; generated applications receive their own `tests/`, `bun run test`, `bun run verify` and `bun run verify:native`. See `template/docs/testing.md` for test boundaries and desktop/live acceptance.
+Use Bun 1.5.0 or newer. `bun run check:source` validates the source distribution and registry snapshots without installing platform dependencies. `bun install` and `bun run test` exercise offline project generation. The test command is scoped to generator tests; generated applications receive their own `tests/`, `bun run test`, `bun run verify` and `bun run verify:native`. See `template/docs/testing.md` for test boundaries and desktop/live acceptance.
 
 `registry.json` defines the default login, chat, sidebar, shell and settings blocks. `bun run build:registry` uses shadcn 4.22.1 and records SHA-256 hashes. The generator uses those same immutable snapshots. Upgrade or replace pages through the standard shadcn workflow.
 
