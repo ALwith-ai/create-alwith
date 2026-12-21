@@ -1,8 +1,12 @@
-import appIcon from "@/generated/app-icon"
 import { sessionGroup } from "@alwith/module-chat/client"
+import {
+  AddToCollectionAction,
+  CollectionPanel,
+  CreateCollectionMenu,
+  useDispatchCollection,
+  useReportCollection
+} from "@alwith/module-chat/collections"
 import { Pane } from "@alwith/module-chat/plugins"
-import { ScrollArea } from "@base-ui/react/scroll-area"
-import { AddToCollectionAction, CollectionPanel, CreateCollectionMenu, useDispatchCollection, useReportCollection } from "@alwith/module-chat/collections"
 import {
   AccountLanguageMenu,
   AccountMenu,
@@ -29,9 +33,22 @@ import {
 } from "@alwith/module-chat/session-list"
 import { openDesktopGuide } from "@alwith/module-desktop-shell/native"
 import { DesktopNavigationFooter } from "@alwith/module-desktop-shell/react"
-import { ActivityIcon, BriefcaseIcon, FolderIcon, FolderMinusIcon, LifeBuoyIcon, PawPrintIcon, PlusIcon, SettingsIcon, StarIcon } from "lucide-react"
+import { ScrollArea } from "@base-ui/react/scroll-area"
+import {
+  ActivityIcon,
+  BriefcaseIcon,
+  FolderIcon,
+  FolderMinusIcon,
+  LifeBuoyIcon,
+  PawPrintIcon,
+  PlusIcon,
+  SettingsIcon,
+  StarIcon
+} from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+
+import appIcon from "@/generated/app-icon"
 
 import app from "../../alwith.app.json"
 import { logoutPlatform, usePlatformAuth } from "../auth/store"
@@ -59,7 +76,20 @@ function SessionRowActions({ sessionRow, collectionId }: { sessionRow: SessionSu
 }
 
 /** The persistent Atlas navigation column: U's header, Collections, Chats and Activity panels and account menu, from module-chat. */
-export function Navigation({ selectedId, screen, leadingPage, onOpenPlugins, onSwitchScreen, onNew, onNewInCollection, onSelect, onSettings, onVibemon, onShowVibemon, vibemonReady }: {
+export function Navigation({
+  selectedId,
+  screen,
+  leadingPage,
+  onOpenPlugins,
+  onSwitchScreen,
+  onNew,
+  onNewInCollection,
+  onSelect,
+  onSettings,
+  onVibemon,
+  onShowVibemon,
+  vibemonReady
+}: {
   leadingPage: LeadingPage
   onOpenPlugins: () => void
   selectedId: string | null
@@ -107,13 +137,25 @@ export function Navigation({ selectedId, screen, leadingPage, onOpenPlugins, onS
           title={<span className="ps-2">{app.productName}</span>}
           actions={[{ key: "new", icon: <PlusIcon />, label: t("newChat"), shortcut: "CmdOrCtrl+N", onClick: onNew }]}
         >
-          <NavigationItemButton active={screen === "leading" && (leadingPage === "plugins" || leadingPage === "extensions")} className={MENU_HIGHLIGHT} onClick={onOpenPlugins}>
-            <NavigationLeading><BriefcaseIcon /></NavigationLeading>
+          <NavigationItemButton
+            active={screen === "leading" && (leadingPage === "plugins" || leadingPage === "extensions")}
+            className={MENU_HIGHLIGHT}
+            onClick={onOpenPlugins}
+          >
+            <NavigationLeading>
+              <BriefcaseIcon />
+            </NavigationLeading>
             <span>{chat("plugins.catalog.customize")}</span>
           </NavigationItemButton>
           {vibemonReady && (
-            <NavigationItemButton active={screen === "leading" && leadingPage === "vibemon"} className={MENU_HIGHLIGHT} onClick={onVibemon}>
-              <NavigationLeading><PawPrintIcon /></NavigationLeading>
+            <NavigationItemButton
+              active={screen === "leading" && leadingPage === "vibemon"}
+              className={MENU_HIGHLIGHT}
+              onClick={onVibemon}
+            >
+              <NavigationLeading>
+                <PawPrintIcon />
+              </NavigationLeading>
               <span>{t("vibemon")}</span>
             </NavigationItemButton>
           )}
@@ -124,10 +166,20 @@ export function Navigation({ selectedId, screen, leadingPage, onOpenPlugins, onS
         view={view}
         onViewChange={setView}
         onReset={(key) => key === "sessions" && expansion.reset?.()}
-        trailing={view === "sessions" ? <SessionListFilter onCollapseAll={() => expansion.reset?.()} /> : view === "collections" ? <CreateCollectionMenu /> : undefined}
+        trailing={
+          view === "sessions" ? (
+            <SessionListFilter onCollapseAll={() => expansion.reset?.()} />
+          ) : view === "collections" ? (
+            <CreateCollectionMenu />
+          ) : undefined
+        }
         notifications={activityNotification ? new Set(["activity"]) : undefined}
       />
-      <Pane className="session-list-scroll" viewportRef={setViewport} viewportClassName="desktop-shell-navigation-list px-0">
+      <Pane
+        className="session-list-scroll"
+        viewportRef={setViewport}
+        viewportClassName="desktop-shell-navigation-list px-0"
+      >
         <ScrollArea.Content render={<NavigationStack />} style={{ minWidth: 0 }}>
           {view === "collections" ? (
             <CollectionPanel
@@ -145,9 +197,19 @@ export function Navigation({ selectedId, screen, leadingPage, onOpenPlugins, onS
               onNewChat={onNewInCollection}
             />
           ) : view === "activity" ? (
-            <ActivityList selectedId={selectedId} onSelect={onSelect} rowActions={(row) => <SessionRowActions sessionRow={row} />} />
+            <ActivityList
+              selectedId={selectedId}
+              onSelect={onSelect}
+              rowActions={(row) => <SessionRowActions sessionRow={row} />}
+            />
           ) : (
-            <SessionList selectedId={selectedId} onSelect={onSelect} viewport={viewport} expansion={expansion} rowActions={(row) => <SessionRowActions sessionRow={row} />} />
+            <SessionList
+              selectedId={selectedId}
+              onSelect={onSelect}
+              viewport={viewport}
+              expansion={expansion}
+              rowActions={(row) => <SessionRowActions sessionRow={row} />}
+            />
           )}
         </ScrollArea.Content>
       </Pane>
@@ -158,7 +220,11 @@ export function Navigation({ selectedId, screen, leadingPage, onOpenPlugins, onS
             {user && (
               <AccountMenu
                 // Without a platform avatar the account shows this app's icon.
-                user={{ name: user.nickname || user.login_email, email: user.login_email, avatar: user.avatar || appIcon }}
+                user={{
+                  name: user.nickname || user.login_email,
+                  email: user.login_email,
+                  avatar: user.avatar || appIcon
+                }}
                 onSignOut={logoutPlatform}
               >
                 <AccountMenuGroup>
@@ -166,7 +232,12 @@ export function Navigation({ selectedId, screen, leadingPage, onOpenPlugins, onS
                     <SettingsIcon />
                     {t("settings")}
                   </AccountMenuItem>
-                  {vibemonReady && <AccountMenuItem onClick={onShowVibemon}><PawPrintIcon />{t("showDesktopVibemon")}</AccountMenuItem>}
+                  {vibemonReady && (
+                    <AccountMenuItem onClick={onShowVibemon}>
+                      <PawPrintIcon />
+                      {t("showDesktopVibemon")}
+                    </AccountMenuItem>
+                  )}
                   <AccountLanguageMenu languages={LANGUAGES} value={i18n.language} onChange={changeLanguage} />
                 </AccountMenuGroup>
               </AccountMenu>

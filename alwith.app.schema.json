@@ -2,17 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ALwith app",
   "type": "object",
-  "required": [
-    "name",
-    "productName",
-    "identifier",
-    "version",
-    "icon",
-    "languages",
-    "window",
-    "preset",
-    "modules"
-  ],
+  "required": ["name", "productName", "identifier", "version", "icon", "languages", "window", "preset", "modules"],
   "properties": {
     "name": {
       "type": "string"
@@ -33,10 +23,7 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "enum": [
-          "en",
-          "zh-CN"
-        ]
+        "enum": ["en", "zh-CN"]
       }
     },
     "preset": {
@@ -50,12 +37,7 @@
     },
     "window": {
       "type": "object",
-      "required": [
-        "width",
-        "height",
-        "minWidth",
-        "minHeight"
-      ],
+      "required": ["width", "height", "minWidth", "minHeight"],
       "properties": {
         "width": {
           "type": "integer",
@@ -81,10 +63,7 @@
     "updates": {
       "type": "object",
       "description": "Signed auto update through the app's own GitHub Releases: the updater reads https://github.com/<github>/releases/latest/download/latest.json.",
-      "required": [
-        "github",
-        "pubkey"
-      ],
+      "required": ["github", "pubkey"],
       "properties": {
         "github": {
           "type": "string",

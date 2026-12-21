@@ -44,5 +44,9 @@
   "homepage": "https://github.com/ALwith-ai/create-alwith#readme",
   "bugs": {
     "url": "https://github.com/ALwith-ai/create-alwith/issues"
+  },
+  "devDependencies": {
+    "@nyssance/tsconfig": "^0.1.2",
+    "@types/bun": "^1.5.0"
   }
 }

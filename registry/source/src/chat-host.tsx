@@ -1,24 +1,23 @@
+import { commands as chatCommands } from "@alwith/module-chat/commands"
+import type { ConversationHost, ReportedError } from "@alwith/module-chat/conversation"
+import { CodexMarkdownRenderer } from "@alwith/module-chat/markdown"
+import { PatchView } from "@alwith/module-chat/patch-view"
+import { type PluginsHost, readSkillDocument } from "@alwith/module-chat/plugins"
+import { TerminalOutput } from "@alwith/module-chat/terminal-output"
+import { chooseFolder, onDesktopMenu, openDesktopSettings } from "@alwith/module-desktop-shell/native"
 // What module-chat's surfaces ask of the application: strings, theme, links, Markdown and error reporting.
 // The same object serves the conversation and the session list.
 import { commands as fsCommands, events as fsEvents } from "@alwith/module-fs/commands"
-import { commands as chatCommands } from "@alwith/module-chat/commands"
-import type { ConversationHost, ReportedError } from "@alwith/module-chat/conversation"
-import { type PluginsHost, readSkillDocument } from "@alwith/module-chat/plugins"
-import { CodexMarkdownRenderer } from "@alwith/module-chat/markdown"
-import { PatchView } from "@alwith/module-chat/patch-view"
-import { TerminalOutput } from "@alwith/module-chat/terminal-output"
-import { chooseFolder, onDesktopMenu, openDesktopSettings } from "@alwith/module-desktop-shell/native"
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
 import { convertFileSrc } from "@tauri-apps/api/core"
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
 import { openPath, openUrl, revealItemsInDir } from "@tauri-apps/plugin-opener"
-import { toast } from "sonner"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
 
-import { runtimePort } from "./runtime"
 import { client } from "./client"
+import { runtimePort } from "./runtime"
 import { useTheme } from "./theme"
-
 
 const openLink = (url: string) => void openUrl(url)
 
@@ -26,10 +25,12 @@ const openLink = (url: string) => void openUrl(url)
 function subscribeSearch(open: () => void): () => void {
   let disposed = false
   let stop: (() => void) | undefined
-  void onDesktopMenu("find", open).then((unlisten) => {
-    if (disposed) unlisten()
-    else stop = unlisten
-  }).catch(console.error)
+  void onDesktopMenu("find", open)
+    .then((unlisten) => {
+      if (disposed) unlisten()
+      else stop = unlisten
+    })
+    .catch(console.error)
   return () => {
     disposed = true
     stop?.()
@@ -52,7 +53,10 @@ function useHostBase() {
   )
 }
 
-export function useChatHost(report: (message: string) => void, openSession?: (id: string, title: string) => void): ConversationHost {
+export function useChatHost(
+  report: (message: string) => void,
+  openSession?: (id: string, title: string) => void
+): ConversationHost {
   const { i18n } = useTranslation()
   const base = useHostBase()
   const theme = base.theme
@@ -63,16 +67,18 @@ export function useChatHost(report: (message: string) => void, openSession?: (id
       filePatchOperation: ({ root, operationId, patches, reverse }) =>
         fsCommands.workspacePatchOperation(root, operationId, patches, reverse),
       // Another window's undo is a workspace change with no subscriber of its own.
-      watchFilePatches: listener =>
+      watchFilePatches: (listener) =>
         fsEvents.workspaceChange.listen(({ payload }) => {
           if (payload.subscriptionIds === null) listener()
         }),
       acknowledgeRead: (id, version) => runtimePort().markRead(id, version),
       windowFocus: {
         current: () => getCurrentWebviewWindow().isFocused(),
-        subscribe: listener => getCurrentWebviewWindow().onFocusChanged(({ payload }) => listener(payload))
+        subscribe: (listener) => getCurrentWebviewWindow().onFocusChanged(({ payload }) => listener(payload))
       },
-      saveFile: async (name, data) => { await chatCommands.saveFile(name, data) },
+      saveFile: async (name, data) => {
+        await chatCommands.saveFile(name, data)
+      },
       writeTextAttachment: (name, text) => chatCommands.writeTextAttachment(name, text),
       openSession,
       openImage: openLink,
@@ -82,7 +88,11 @@ export function useChatHost(report: (message: string) => void, openSession?: (id
       Output: TerminalOutput,
       Patch: ({ patch }) => <PatchView patch={patch} theme={theme} />,
       Markdown: ({ text, streaming }) => (
-        <CodexMarkdownRenderer text={text} streaming={streaming} host={{ theme, copyLabel: i18n.t("copy"), openLink }} />
+        <CodexMarkdownRenderer
+          text={text}
+          streaming={streaming}
+          host={{ theme, copyLabel: i18n.t("copy"), openLink }}
+        />
       ),
       reportError: (error) => {
         const message = error instanceof Error ? error.message : String(error)

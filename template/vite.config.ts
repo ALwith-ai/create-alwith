@@ -12,7 +12,20 @@ export default defineConfig({
   // One React and one Base UI instance across the app and the excluded shared modules.
   resolve: { dedupe: ["react", "react-dom", "@base-ui/react"] },
   clearScreen: false,
-  build: {target: "esnext", minify: !debug, sourcemap: debug, rolldownOptions: {input: {main: "index.html", settings: "settings.html", guide: "guide.html", vibemon: "vibemon.html", bubble: "vibemon-bubble.html"}}},
+  build: {
+    target: "esnext",
+    minify: !debug,
+    sourcemap: debug,
+    rolldownOptions: {
+      input: {
+        main: "index.html",
+        settings: "settings.html",
+        guide: "guide.html",
+        vibemon: "vibemon.html",
+        bubble: "vibemon-bubble.html"
+      }
+    }
+  },
   // module-chat spawns Web Workers through `new URL("@alwith/module-chat/*.worker", import.meta.url)`;
   // Vite's dependency pre-bundling breaks those URLs, so serve these ESM packages directly (as U does).
   // Their CommonJS dependencies (Base UI's store shim, diff2html for patches) still need pre-bundling (G11).

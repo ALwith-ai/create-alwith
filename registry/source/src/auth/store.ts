@@ -1,5 +1,6 @@
 // Application wiring for the public auth client, transport and native refresh.
 import {
+  assertActiveLogin,
   type AuthActions,
   type AuthState,
   type AuthStateEvent,
@@ -10,6 +11,7 @@ import {
   type LoginResponse
 } from "@alwith/module-auth"
 import { createTauriAuthRefresh } from "@alwith/module-auth/tauri"
+import { createAuthTransport } from "@alwith/module-auth/transport"
 import { getIdentifier } from "@tauri-apps/api/app"
 import { emit, listen } from "@tauri-apps/api/event"
 import { fetch } from "@tauri-apps/plugin-http"
@@ -17,8 +19,6 @@ import { arch, platform } from "@tauri-apps/plugin-os"
 import { create } from "zustand"
 
 import { openStore } from "../store"
-import { createAuthTransport } from "@alwith/module-auth/transport"
-import { assertActiveLogin } from "@alwith/module-auth"
 
 export const API_BASE_URL = "https://api.alwith.ai/service"
 const STATE_EVENT = "alwith-auth-state"
@@ -102,4 +102,5 @@ export async function initPlatformAuth(): Promise<void> {
   usePlatformAuth.getState().init()
 }
 
-export const platformApiRequest = <T>(path: string, method: "GET" | "POST", body?: unknown) => transport.request<T>(path, method, body)
+export const platformApiRequest = <T>(path: string, method: "GET" | "POST", body?: unknown) =>
+  transport.request<T>(path, method, body)

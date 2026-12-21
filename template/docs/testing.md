@@ -29,17 +29,17 @@ In account mode, sign in first using a designated test account. In no-account mo
 
 Record each as PASS, FAIL or NOT RUN with app/template/package versions, OS, account mode, evidence path and failure details. A NOT RUN case is not a pass. Keep recordings, reports and screenshots outside the template source.
 
-| Case | Steps and expected result |
-| --- | --- |
-| Projects | Pick a recent project and a new directory; cancel the picker; start a quick chat. Confirm cwd, cancellation and grouping. |
-| Navigation | Switch collections/chats/activity; create and finish work; verify activity membership, unread state and history after reopening. Check hover, active state, long names and keyboard navigation. |
-| Window | Drag the title region, double-click to maximize/restore, open/close/reopen Settings. Verify focus and independent-window behavior. |
-| Settings | Change appearance and language, verify main/settings synchronization, restart and verify persistence; restore the original values. Exercise enabled provider and extension settings. |
-| Tools | Open plugins, Skills, extensions and archives. In an isolated test project, install/enable/disable a test extension and check its contributed page/settings. |
-| Real chat and approvals | After explicit live-test authorization, send a harmless task in a temporary project, exercise approve and deny, confirm streamed result/error presentation and completion. |
-| History | Restart the test app and reopen that conversation; confirm transcript and correct activity state without rerunning the old prompt. |
-| Account and Vibemon | Only for auth-enabled builds: sign in, verify account settings and Vibemon entry/interaction, sign out. No-account builds must omit these while retaining core tools. |
-| Real customization | Implement one user-described requirement, rebuild and restart, verify the behavior and persisted state. |
-| First-user timing | A first-time user completes creation/customization/build/run; record prerequisites, all phase durations and failures against the one-hour goal. |
+| Case                    | Steps and expected result                                                                                                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Projects                | Pick a recent project and a new directory; cancel the picker; start a quick chat. Confirm cwd, cancellation and grouping.                                                                       |
+| Navigation              | Switch collections/chats/activity; create and finish work; verify activity membership, unread state and history after reopening. Check hover, active state, long names and keyboard navigation. |
+| Window                  | Drag the title region, double-click to maximize/restore, open/close/reopen Settings. Verify focus and independent-window behavior.                                                              |
+| Settings                | Change appearance and language, verify main/settings synchronization, restart and verify persistence; restore the original values. Exercise enabled provider and extension settings.            |
+| Tools                   | Open plugins, Skills, extensions and archives. In an isolated test project, install/enable/disable a test extension and check its contributed page/settings.                                    |
+| Real chat and approvals | After explicit live-test authorization, send a harmless task in a temporary project, exercise approve and deny, confirm streamed result/error presentation and completion.                      |
+| History                 | Restart the test app and reopen that conversation; confirm transcript and correct activity state without rerunning the old prompt.                                                              |
+| Account and Vibemon     | Only for auth-enabled builds: sign in, verify account settings and Vibemon entry/interaction, sign out. No-account builds must omit these while retaining core tools.                           |
+| Real customization      | Implement one user-described requirement, rebuild and restart, verify the behavior and persisted state.                                                                                         |
+| First-user timing       | A first-time user completes creation/customization/build/run; record prerequisites, all phase durations and failures against the one-hour goal.                                                 |
 
 Never store account passwords, API keys, auth.json or private conversation contents in test fixtures or committed evidence. Mock success, build success, desktop smoke and live acceptance are separate results.

@@ -1,6 +1,6 @@
-import { useState } from "react"
-import { useTranslation } from "react-i18next"
-import { ContrastIcon, CpuIcon, InfoIcon, LogOutIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react"
+import { ConversationProvider } from "@alwith/module-chat/conversation"
+import { ProviderSection } from "@alwith/module-chat/settings"
+import { desktopSettingsLabels } from "@alwith/module-desktop-shell/react"
 import {
   AboutSection,
   AppearanceSection,
@@ -13,22 +13,30 @@ import {
   useHideOnClose,
   useSettingsSection
 } from "@alwith/module-desktop-shell/settings"
-import { ConversationProvider } from "@alwith/module-chat/conversation"
-import { ProviderSection } from "@alwith/module-chat/settings"
-import { ExtensionMount, ExtensionSettingsContent, ExtensionSettingsNavigation, ExtensionsHostProvider, useExtensions } from "@alwith/module-extension/react"
+import {
+  ExtensionMount,
+  ExtensionSettingsContent,
+  ExtensionSettingsNavigation,
+  ExtensionsHostProvider,
+  useExtensions
+} from "@alwith/module-extension/react"
 import { ask } from "@tauri-apps/plugin-dialog"
 import { openUrl } from "@tauri-apps/plugin-opener"
+import { ContrastIcon, CpuIcon, InfoIcon, LogOutIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react"
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
-import { desktopSettingsLabels } from "@alwith/module-desktop-shell/react"
-import { Button } from "@/components/ui/button"
+
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+
 import { logoutPlatform, usePlatformAuth } from "../auth/store"
 import { useChatHost } from "../chat-host"
-import { extensions } from "../extensions"
 import { client } from "../client"
+import { extensions } from "../extensions"
+import { changeLanguage, LANGUAGES } from "../i18n"
 import { providers } from "../providers"
 import { settingsBridge } from "../settings-bridge"
-import { changeLanguage, LANGUAGES } from "../i18n"
 // alwith:updates:begin
 import { UpdatesRow } from "./updates"
 // alwith:updates:end
@@ -38,11 +46,11 @@ import "@alwith/module-desktop-shell/settings.css"
 export function SettingsPage() {
   const { i18n, t } = useTranslation()
   const labels = desktopSettingsLabels(i18n.language)
-  const user = usePlatformAuth(state => state.user)
+  const user = usePlatformAuth((state) => state.user)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const host = useChatHost(setError)
-  useHideOnClose(error => setError(error instanceof Error ? error.message : String(error)))
+  useHideOnClose((error) => setError(error instanceof Error ? error.message : String(error)))
   const sections: SettingsSectionItem[] = [
     { id: "account", label: labels.account, icon: UserIcon },
     { id: "general", label: labels.general, icon: SlidersHorizontalIcon },
@@ -56,8 +64,15 @@ export function SettingsPage() {
   const reportError = (error: unknown) => setError(error instanceof Error ? error.message : String(error))
   const ext = useExtensions(extensions.getRuntime(), extensions.start, reportError)
   async function signOut() {
-    setBusy(true); setError(null)
-    try { await logoutPlatform() } catch (error) { setError(error instanceof Error ? error.message : String(error)) } finally { setBusy(false) }
+    setBusy(true)
+    setError(null)
+    try {
+      await logoutPlatform()
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
   }
   const content = (() => {
     if (extensionSection !== null) {
@@ -74,7 +89,10 @@ export function SettingsPage() {
         return user ? (
           <SettingGroup>
             <SettingRow title={user.nickname || user.login_email} desc={user.login_email}>
-              <Button className="rounded-sm" variant="outline" disabled={busy} onClick={() => void signOut()}><LogOutIcon data-icon="inline-start"/>{t("signOut")}</Button>
+              <Button className="rounded-sm" variant="outline" disabled={busy} onClick={() => void signOut()}>
+                <LogOutIcon data-icon="inline-start" />
+                {t("signOut")}
+              </Button>
             </SettingRow>
           </SettingGroup>
         ) : null
@@ -113,7 +131,10 @@ export function SettingsPage() {
       <SettingsLayout
         sections={sections}
         active={extensionSection === null ? section : null}
-        onSelect={(id) => { setExtensionSection(null); setSection(id) }}
+        onSelect={(id) => {
+          setExtensionSection(null)
+          setSection(id)
+        }}
         label={labels.title}
         navigation={
           <ExtensionSettingsNavigation
@@ -125,7 +146,11 @@ export function SettingsPage() {
         }
       >
         {content}
-        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
       </SettingsLayout>
     </ExtensionsHostProvider>
   )

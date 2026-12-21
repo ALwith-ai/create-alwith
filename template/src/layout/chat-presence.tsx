@@ -2,7 +2,11 @@ import { useDesktopCanvas } from "@alwith/module-desktop-shell/react"
 import { useEffect, useRef } from "react"
 
 /** Keep selection and visibility tied to the canvas, including when a custom page is showing. */
-export function ChatPresence({ request, main, onVisible }: {
+export function ChatPresence({
+  request,
+  main,
+  onVisible
+}: {
   request: number
   main: boolean
   onVisible: (visible: boolean) => void
@@ -16,6 +20,8 @@ export function ChatPresence({ request, main, onVisible }: {
     }
   }, [canvas, request])
   const visible = main && (canvas?.visibleRegions.includes("chat") ?? false)
-  useEffect(() => { onVisible(visible) }, [visible, onVisible])
+  useEffect(() => {
+    onVisible(visible)
+  }, [visible, onVisible])
   return null
 }

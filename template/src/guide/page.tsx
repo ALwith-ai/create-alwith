@@ -12,14 +12,16 @@ const openLink = (url: string) => void openUrl(url)
 export function GuidePage() {
   const { t } = useTranslation()
   const theme = useTheme()
-  return <section className="desktop-shell-settings-page">
-    <header className="desktop-shell-chat-header" data-tauri-drag-region>
-      <h1 className="text-sm font-medium">{t("userGuide")}</h1>
-    </header>
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-3xl px-6 py-6">
-        <CodexMarkdownRenderer text={content} host={{ theme, copyLabel: t("copy"), openLink }} />
+  return (
+    <section className="desktop-shell-settings-page">
+      <header className="desktop-shell-chat-header" data-tauri-drag-region>
+        <h1 className="text-sm font-medium">{t("userGuide")}</h1>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-3xl px-6 py-6">
+          <CodexMarkdownRenderer text={content} host={{ theme, copyLabel: t("copy"), openLink }} />
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  )
 }

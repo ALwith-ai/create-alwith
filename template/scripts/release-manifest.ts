@@ -3,7 +3,7 @@
 // the secrets before anything is built; `collect <triple>` renames the Tauri bundle output into release/
 // and writes the static updater manifest (latest.json) with the final download URLs of this repository's
 // release, so it is correct before the release is created; `title` prints the release title.
-import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 
 const root = resolve(import.meta.dirname, "..")
@@ -24,13 +24,26 @@ async function only(directory: string, suffix: string): Promise<string> {
 
 switch (command) {
   case "check": {
-    if (!app.updates) throw new Error("alwith.app.json has no `updates` section; releases need the GitHub repository and the updater public key")
+    if (!app.updates)
+      throw new Error(
+        "alwith.app.json has no `updates` section; releases need the GitHub repository and the updater public key"
+      )
     const tag = process.env.RELEASE_TAG
-    if (tag !== `v${app.version}`) throw new Error(`Release tag ${tag} does not match alwith.app.json version v${app.version}`)
-    const required = ["APPLE_CERTIFICATE", "APPLE_CERTIFICATE_PASSWORD", "APPLE_SIGNING_IDENTITY", "APPLE_ID", "APPLE_PASSWORD", "APPLE_TEAM_ID", "TAURI_SIGNING_PRIVATE_KEY"]
+    if (tag !== `v${app.version}`)
+      throw new Error(`Release tag ${tag} does not match alwith.app.json version v${app.version}`)
+    const required = [
+      "APPLE_CERTIFICATE",
+      "APPLE_CERTIFICATE_PASSWORD",
+      "APPLE_SIGNING_IDENTITY",
+      "APPLE_ID",
+      "APPLE_PASSWORD",
+      "APPLE_TEAM_ID",
+      "TAURI_SIGNING_PRIVATE_KEY"
+    ]
     const missing = required.filter((name) => !process.env[name])
     if (missing.length) throw new Error(`Missing release secrets: ${missing.join(", ")}`)
-    if (process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD === undefined) throw new Error("TAURI_SIGNING_PRIVATE_KEY_PASSWORD must be set (empty when the key has no password)")
+    if (process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD === undefined)
+      throw new Error("TAURI_SIGNING_PRIVATE_KEY_PASSWORD must be set (empty when the key has no password)")
     console.log(`Releasing ${app.productName} ${app.version} to https://github.com/${app.updates.github}/releases`)
     break
   }
@@ -44,7 +57,10 @@ switch (command) {
     const archive = `${app.name}_${app.version}_${platform.replace("-", "_")}.app.tar.gz`
     await copyFile(await only(join(bundle, "macos"), ".app.tar.gz"), join(output, archive))
     await copyFile(await only(join(bundle, "macos"), ".app.tar.gz.sig"), join(output, `${archive}.sig`))
-    await copyFile(await only(join(bundle, "dmg"), ".dmg"), join(output, `${app.name}_${app.version}_macos_${platform.split("-")[1]}.dmg`))
+    await copyFile(
+      await only(join(bundle, "dmg"), ".dmg"),
+      join(output, `${app.name}_${app.version}_macos_${platform.split("-")[1]}.dmg`)
+    )
     const manifest = {
       version: app.version,
       notes: `${app.productName} ${app.version}`,

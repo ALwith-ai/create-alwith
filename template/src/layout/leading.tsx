@@ -1,8 +1,14 @@
 import { VibemonCenter } from "@alwith/module-auth/vibemon/react"
-import { ArchivedSessions, useSessionListHost } from "@alwith/module-chat/session-list"
 import { Pane, PluginsPage, PluginsProvider, toolboxContentClassName } from "@alwith/module-chat/plugins"
+import { ArchivedSessions, useSessionListHost } from "@alwith/module-chat/session-list"
 import { DesktopLeading, LeadingNavigation, type LeadingNavigationItem } from "@alwith/module-desktop-shell/react"
-import { ExtensionNavigation, ExtensionPage, ExtensionsHostProvider, ExtensionsSection, useExtensions } from "@alwith/module-extension/react"
+import {
+  ExtensionNavigation,
+  ExtensionPage,
+  ExtensionsHostProvider,
+  ExtensionsSection,
+  useExtensions
+} from "@alwith/module-extension/react"
 import { pickLocalExtension } from "@alwith/module-extension/tauri"
 import { ask } from "@tauri-apps/plugin-dialog"
 import { ArchiveIcon, LayoutGridIcon, PawPrintIcon } from "lucide-react"
@@ -19,7 +25,12 @@ import "@alwith/module-chat/plugins.css"
 export type LeadingPage = "vibemon" | "plugins" | "extensions" | "archives"
 
 /** The screen to the left of the chat: U's rail (Vibemon, toolbox, archives, installed extensions), then the page it selected. */
-export function LeadingScreen({ page, onPageChange, vibemonReady, cwd }: {
+export function LeadingScreen({
+  page,
+  onPageChange,
+  vibemonReady,
+  cwd
+}: {
   page: LeadingPage
   onPageChange: (page: LeadingPage) => void
   vibemonReady: boolean
@@ -46,8 +57,18 @@ export function LeadingScreen({ page, onPageChange, vibemonReady, cwd }: {
   }
   const items: LeadingNavigationItem[] = [
     { id: "vibemon", label: t("vibemon"), icon: PawPrintIcon, onClick: () => onPageChange("vibemon") },
-    { id: "plugins", label: chat("plugins.catalog.customize"), icon: LayoutGridIcon, onClick: () => openToolbox("plugins") },
-    { id: "archives", label: chat("sessionList.archives.title"), icon: ArchiveIcon, onClick: () => onPageChange("archives") }
+    {
+      id: "plugins",
+      label: chat("plugins.catalog.customize"),
+      icon: LayoutGridIcon,
+      onClick: () => openToolbox("plugins")
+    },
+    {
+      id: "archives",
+      label: chat("sessionList.archives.title"),
+      icon: ArchiveIcon,
+      onClick: () => onPageChange("archives")
+    }
   ]
   const toolbox = page === "plugins" || page === "extensions"
   useEffect(() => {
@@ -94,7 +115,12 @@ export function LeadingScreen({ page, onPageChange, vibemonReady, cwd }: {
                   content: (
                     <Pane className="pe-0" viewportClassName="pe-0">
                       <div className={`${toolboxContentClassName} pt-8`}>
-                        <ExtensionsSection runtime={ext.runtime} start={extensions.start} pickLocal={pickLocalExtension} onOpenSurface={openExtension} />
+                        <ExtensionsSection
+                          runtime={ext.runtime}
+                          start={extensions.start}
+                          pickLocal={pickLocalExtension}
+                          onOpenSurface={openExtension}
+                        />
                       </div>
                     </Pane>
                   )
@@ -103,7 +129,9 @@ export function LeadingScreen({ page, onPageChange, vibemonReady, cwd }: {
             </PluginsProvider>
           </div>
         )}
-        {extensionView !== null && <ExtensionPage runtime={ext.runtime} id={extensionView} onClose={() => setExtensionView(null)} />}
+        {extensionView !== null && (
+          <ExtensionPage runtime={ext.runtime} id={extensionView} onClose={() => setExtensionView(null)} />
+        )}
       </DesktopLeading>
     </ExtensionsHostProvider>
   )

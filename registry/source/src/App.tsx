@@ -1,28 +1,37 @@
-import { type DesktopScreen, DesktopHeader, useDesktopZoom, ZoomFeedback } from "@alwith/module-desktop-shell/react"
-import {VibemonLounge} from "@alwith/module-auth/vibemon/react"
-import {initializeVibemonMain, updateMainVibemonSurface, requestVibemon} from "./auth/vibemon"
-import { openDesktopSettings } from "@alwith/module-desktop-shell/native"
-import app from "../alwith.app.json"
-import { onDesktopMenu, onDesktopNewChat } from "@alwith/module-desktop-shell/native"
-import { ActionCard, ConnectionNotice, ConversationProvider, ConversationView, DraftProjectPicker, drafts, importDraft, ElicitationForm, isFormAction } from "@alwith/module-chat/conversation"
+import { VibemonLounge } from "@alwith/module-auth/vibemon/react"
+import { CollectionHostProvider, CollectionProvider } from "@alwith/module-chat/collections"
+import {
+  ActionCard,
+  ConnectionNotice,
+  ConversationProvider,
+  ConversationView,
+  DraftProjectPicker,
+  drafts,
+  ElicitationForm,
+  importDraft,
+  isFormAction
+} from "@alwith/module-chat/conversation"
 import { DesktopComposer } from "@alwith/module-chat/desktop"
+import { SessionListProvider, type SessionSummary } from "@alwith/module-chat/session-list"
 import { applyProvidersWhenIdle, codexSettingsBridge, serveSettingsBridge } from "@alwith/module-chat/settings"
+import { onDesktopMenu, onDesktopNewChat, openDesktopSettings } from "@alwith/module-desktop-shell/native"
+import { DesktopHeader, type DesktopScreen, useDesktopZoom, ZoomFeedback } from "@alwith/module-desktop-shell/react"
 import { emitTo, listen } from "@tauri-apps/api/event"
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog"
-import { CollectionHostProvider, CollectionProvider } from "@alwith/module-chat/collections"
-import { type SessionSummary, SessionListProvider } from "@alwith/module-chat/session-list"
 import { useCallback, useEffect, useState } from "react"
-import { useShallow } from "zustand/react/shallow"
 import { useTranslation } from "react-i18next"
+import { useShallow } from "zustand/react/shallow"
 
+import app from "../alwith.app.json"
+import { initializeVibemonMain, requestVibemon, updateMainVibemonSurface } from "./auth/vibemon"
 import { useChatHost } from "./chat-host"
 import { client, useClient, useSession, watchRunStates } from "./client"
 import { collections } from "./collections"
-import { providers } from "./providers"
-import { LeadingScreen, type LeadingPage } from "./layout/leading"
+import { ChatPresence } from "./layout/chat-presence"
+import { type LeadingPage, LeadingScreen } from "./layout/leading"
 import { Navigation } from "./layout/navigation"
 import { Shell } from "./layout/shell"
-import { ChatPresence } from "./layout/chat-presence"
+import { providers } from "./providers"
 
 /** Attachments are picked as native paths, so local files reach Codex without being copied through the webview, as in U. */
 const pickFilePaths = async (): Promise<string[]> => (await openFileDialog({ multiple: true })) ?? []
@@ -44,7 +53,9 @@ function boot(): Promise<string> {
   booting ??= (async () => {
     await client.connect()
     // Saved provider keys reach Codex before any model choice is restored; a failure shows in Settings, nothing repeats.
-    await applyProvidersWhenIdle(providers).catch((error: unknown) => console.warn("provider application failed", error))
+    await applyProvidersWhenIdle(providers).catch((error: unknown) =>
+      console.warn("provider application failed", error)
+    )
     void watchRunStates().catch((error: unknown) => console.warn("run states unavailable", error))
     await client.listSessions().catch((error: unknown) => console.warn("session list unavailable", error))
     const remembered = sessionStorage.getItem(SESSION_KEY)
@@ -52,7 +63,9 @@ function boot(): Promise<string> {
     const running = remembered ? client.state.runStates[remembered] : undefined
     // A remembered draft never carried a message: it cannot be reopened, so it goes and a new one starts.
     if (remembered && running?.reusableDraft) {
-      await client.delete(remembered).catch((error: unknown) => console.warn("discarding the remembered draft failed", error))
+      await client
+        .delete(remembered)
+        .catch((error: unknown) => console.warn("discarding the remembered draft failed", error))
     } else if (remembered && (row?.cwd ?? running?.cwd)) {
       try {
         await client.open(remembered, row?.cwd ?? running!.cwd)
@@ -98,7 +111,7 @@ export function App() {
     sessionStorage.setItem(SESSION_KEY, id)
     setSelected(id)
     setScreen("main")
-    setChatRequest(value => value + 1)
+    setChatRequest((value) => value + 1)
     setError(null)
   }, [])
   // Native commands reject with a structured `{ code, message }`, not an Error; show its message, never "[object Object]".
@@ -133,7 +146,7 @@ export function App() {
       const id = (event as CustomEvent<string | null>).detail
       if (id === null) void newChat()
       else {
-        const row = client.state.sessionList.find(row => row.sessionId === id)
+        const row = client.state.sessionList.find((row) => row.sessionId === id)
         if (row) void select(row)
         else if (client.state.sessions[id]) show(id)
         else report(new Error("Conversation unavailable"))
@@ -142,8 +155,16 @@ export function App() {
     const onError = (event: Event) => report((event as CustomEvent).detail)
     window.addEventListener("vibemon:open-chat", onOpen)
     window.addEventListener("vibemon:error", onError)
-    void initializeVibemonMain().then(() => { if (active) setVibemonReady(true) }).catch(report)
-    return () => { active = false; window.removeEventListener("vibemon:open-chat", onOpen); window.removeEventListener("vibemon:error", onError) }
+    void initializeVibemonMain()
+      .then(() => {
+        if (active) setVibemonReady(true)
+      })
+      .catch(report)
+    return () => {
+      active = false
+      window.removeEventListener("vibemon:open-chat", onOpen)
+      window.removeEventListener("vibemon:error", onError)
+    }
   }, [show])
   useEffect(() => {
     if (vibemonReady) void updateMainVibemonSurface(selected, chatVisible).catch(report)
@@ -188,13 +209,26 @@ export function App() {
     let disposed = false
     const stops: (() => void)[] = []
     const subscribe = (listen: Promise<() => void>) =>
-      listen.then((unlisten) => {
-        if (disposed) unlisten()
-        else stops.push(unlisten)
-      }).catch(report)
-    void subscribe(onDesktopNewChat(() => { void newChat() }))
-    void subscribe(onDesktopMenu("settings", () => { void openDesktopSettings(t("settings")).catch(report) }))
-    return () => { disposed = true; for (const stop of stops) stop() }
+      listen
+        .then((unlisten) => {
+          if (disposed) unlisten()
+          else stops.push(unlisten)
+        })
+        .catch(report)
+    void subscribe(
+      onDesktopNewChat(() => {
+        void newChat()
+      })
+    )
+    void subscribe(
+      onDesktopMenu("settings", () => {
+        void openDesktopSettings(t("settings")).catch(report)
+      })
+    )
+    return () => {
+      disposed = true
+      for (const stop of stops) stop()
+    }
   }, [show])
 
   async function select(row: SessionSummary) {
@@ -207,78 +241,156 @@ export function App() {
     }
   }
 
-  const openRelatedSession = useCallback((id: string) => {
-    const known = client.state.sessionList.find(row => row.sessionId === id)
-    void (known ? Promise.resolve(known) : client.readSessionSummary(id)).then(async row => {
-      if (!row) throw new Error("Conversation unavailable")
-      await client.open(row.sessionId, row.cwd)
-      show(row.sessionId)
-    }).catch(caught => setError(caught instanceof Error ? caught.message : String(caught)))
-  }, [show])
+  const openRelatedSession = useCallback(
+    (id: string) => {
+      const known = client.state.sessionList.find((row) => row.sessionId === id)
+      void (known ? Promise.resolve(known) : client.readSessionSummary(id))
+        .then(async (row) => {
+          if (!row) throw new Error("Conversation unavailable")
+          await client.open(row.sessionId, row.cwd)
+          show(row.sessionId)
+        })
+        .catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)))
+    },
+    [show]
+  )
   const host = useChatHost(setError, openRelatedSession)
 
   const status = connection === "ready" ? t("ready") : connection === "connecting" ? t("connecting") : connection
-  const header = <DesktopHeader title={session ? (session.title ?? t("untitled")) : null} status={status} error={error ?? connectionError} />
+  const header = (
+    <DesktopHeader
+      title={session ? (session.title ?? t("untitled")) : null}
+      status={status}
+      error={error ?? connectionError}
+    />
+  )
 
   return (
     <SessionListProvider host={host} client={client}>
       <CollectionHostProvider host={{ emojibaseUrl: "/emojibase" }}>
-      <CollectionProvider store={collections}>
-      <Shell
-        leading={<LeadingScreen page={leadingPage} onPageChange={setLeadingPage} vibemonReady={vibemonReady} cwd={session?.cwd ?? null} />}
-        navigation={<Navigation selectedId={selected} screen={screen} leadingPage={leadingPage} onOpenPlugins={() => { setLeadingPage("plugins"); setScreen("leading") }} onSwitchScreen={() => setScreen(screen === "main" ? "leading" : "main")} onNew={() => void newChat()} onNewInCollection={(collectionId) => void newChat(undefined, collectionId)} onSelect={(row) => void select(row)} onSettings={() => { void openDesktopSettings(t("settings")).catch(report) }} onVibemon={() => { setLeadingPage("vibemon"); setScreen("leading") }} onShowVibemon={() => { void requestVibemon("open-vibemon").then(result => { if (result === "unavailable") { setLeadingPage("vibemon"); setScreen("leading") } }).catch(report) }} vibemonReady={vibemonReady} />}
-        panes={[
-          {
-            id: "chat",
-            title: t("chat"),
-            children: (
-              <div className="main-chat-surface flex min-h-0 flex-1 flex-col">
-              <ChatPresence request={chatRequest} main={screen === "main"} onVisible={setChatVisible} />
-              <ConversationProvider host={host} client={client}>
-                <ConnectionNotice connection={connection} error={connectionError} onReconnect={() => { reboot().then(show).catch(report) }} />
-                {globalInlineActions.length > 0 && (
-                  <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-6 pt-12">
-                    {globalInlineActions.map((action) => <ActionCard key={action.id} action={action} />)}
-                  </div>
-                )}
-                {globalForms[0] !== undefined && <ElicitationForm action={globalForms[0]} total={globalForms.length} />}
-              </ConversationProvider>
-              {session ? (
-                <ConversationView
-                  {...{ visible: chatVisible }}
-                  key={session.id}
-                  session={session}
-                  client={client}
-                  host={host}
-                  header={header}
-                  composer={
-                    <DesktopComposer
-                      client={client}
-                      providers={providers}
-                      allowDirectory
-                      pickFilePaths={pickFilePaths}
-                      session={session}
-                      inputHeader={
-                        draft ? <DraftProjectPicker cwd={session.cwd} onChange={(cwd) => void changeProject(cwd)} /> : undefined
+        <CollectionProvider store={collections}>
+          <Shell
+            leading={
+              <LeadingScreen
+                page={leadingPage}
+                onPageChange={setLeadingPage}
+                vibemonReady={vibemonReady}
+                cwd={session?.cwd ?? null}
+              />
+            }
+            navigation={
+              <Navigation
+                selectedId={selected}
+                screen={screen}
+                leadingPage={leadingPage}
+                onOpenPlugins={() => {
+                  setLeadingPage("plugins")
+                  setScreen("leading")
+                }}
+                onSwitchScreen={() => setScreen(screen === "main" ? "leading" : "main")}
+                onNew={() => void newChat()}
+                onNewInCollection={(collectionId) => void newChat(undefined, collectionId)}
+                onSelect={(row) => void select(row)}
+                onSettings={() => {
+                  void openDesktopSettings(t("settings")).catch(report)
+                }}
+                onVibemon={() => {
+                  setLeadingPage("vibemon")
+                  setScreen("leading")
+                }}
+                onShowVibemon={() => {
+                  void requestVibemon("open-vibemon")
+                    .then((result) => {
+                      if (result === "unavailable") {
+                        setLeadingPage("vibemon")
+                        setScreen("leading")
                       }
-                    />
-                  }
+                    })
+                    .catch(report)
+                }}
+                vibemonReady={vibemonReady}
+              />
+            }
+            panes={[
+              {
+                id: "chat",
+                title: t("chat"),
+                children: (
+                  <div className="main-chat-surface flex min-h-0 flex-1 flex-col">
+                    <ChatPresence request={chatRequest} main={screen === "main"} onVisible={setChatVisible} />
+                    <ConversationProvider host={host} client={client}>
+                      <ConnectionNotice
+                        connection={connection}
+                        error={connectionError}
+                        onReconnect={() => {
+                          reboot().then(show).catch(report)
+                        }}
+                      />
+                      {globalInlineActions.length > 0 && (
+                        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-6 pt-12">
+                          {globalInlineActions.map((action) => (
+                            <ActionCard key={action.id} action={action} />
+                          ))}
+                        </div>
+                      )}
+                      {globalForms[0] !== undefined && (
+                        <ElicitationForm action={globalForms[0]} total={globalForms.length} />
+                      )}
+                    </ConversationProvider>
+                    {session ? (
+                      <ConversationView
+                        {...{ visible: chatVisible }}
+                        key={session.id}
+                        session={session}
+                        client={client}
+                        host={host}
+                        header={header}
+                        composer={
+                          <DesktopComposer
+                            client={client}
+                            providers={providers}
+                            allowDirectory
+                            pickFilePaths={pickFilePaths}
+                            session={session}
+                            inputHeader={
+                              draft ? (
+                                <DraftProjectPicker cwd={session.cwd} onChange={(cwd) => void changeProject(cwd)} />
+                              ) : undefined
+                            }
+                          />
+                        }
+                      />
+                    ) : (
+                      header
+                    )}
+                  </div>
+                )
+              }
+            ]}
+            trailing={
+              vibemonReady && (
+                <VibemonLounge
+                  active={region === "trailing"}
+                  onOpenCenter={() => {
+                    setLeadingPage("vibemon")
+                    setScreen("leading")
+                  }}
+                  onSend={async (vibemonId, dropCenter) => {
+                    await requestVibemon("open-from-lounge", { vibemonId, dropCenter })
+                  }}
                 />
-              ) : (
-                header
-              )}
-              </div>
-            )
-          }
-        ]}
-        trailing={vibemonReady && <VibemonLounge active={region === "trailing"} onOpenCenter={() => { setLeadingPage("vibemon"); setScreen("leading") }} onSend={async (vibemonId, dropCenter) => { await requestVibemon("open-from-lounge", {vibemonId, dropCenter}) }} />}
-        screen={screen}
-        onScreenChange={(next, campaign?: "vibemon") => { if (campaign) setLeadingPage(campaign); setScreen(next) }}
-        onRegionChange={setRegion}
-        zoom={zoom}
-      />
-      <ZoomFeedback language={i18n.language} onError={report} />
-      </CollectionProvider>
+              )
+            }
+            screen={screen}
+            onScreenChange={(next, campaign?: "vibemon") => {
+              if (campaign) setLeadingPage(campaign)
+              setScreen(next)
+            }}
+            onRegionChange={setRegion}
+            zoom={zoom}
+          />
+          <ZoomFeedback language={i18n.language} onError={report} />
+        </CollectionProvider>
       </CollectionHostProvider>
     </SessionListProvider>
   )

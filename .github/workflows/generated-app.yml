@@ -2,7 +2,17 @@ name: Generated macOS apps
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'locks/**', 'template/**', 'registry/**', 'tests/**', 'package.json', 'bun.lock', '.github/workflows/generated-app.yml']
+    paths:
+      [
+        "src/**",
+        "locks/**",
+        "template/**",
+        "registry/**",
+        "tests/**",
+        "package.json",
+        "bun.lock",
+        ".github/workflows/generated-app.yml"
+      ]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -26,8 +36,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
       - uses: dtolnay/rust-toolchain@stable
       - run: bun install --frozen-lockfile
       - run: bun run test

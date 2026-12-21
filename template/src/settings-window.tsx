@@ -1,7 +1,8 @@
 import { initializeDesktopZoom } from "@alwith/module-desktop-shell/zoom"
 import { createRoot } from "react-dom/client"
-import { SettingsPage } from "./settings/page"
+
 import { initPlatformAuth } from "./auth/store"
+import { SettingsPage } from "./settings/page"
 import "./i18n"
 import "./index.css"
 import "./theme"

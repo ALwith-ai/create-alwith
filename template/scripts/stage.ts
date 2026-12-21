@@ -1,4 +1,7 @@
 #!/usr/bin/env bun
+import { chmodSync, copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs"
+import { join, resolve } from "node:path"
+
 import { stageChatEngine, stageEmojiData, stagePluginCatalogCapability } from "@alwith/module-chat/stage"
 // Stages the minimal sidecar set Tauri bundles: alwith-runtime, bun, codex, codex-code-mode-host,
 // plus the codex-acp-v2 adapter bundle and its engine manifest as resources. Everything comes from installed npm packages.
@@ -6,8 +9,6 @@ import { ensureIcons } from "@alwith/module-desktop-shell/build"
 import { stageNativeModule } from "@alwith/module-desktop-shell/stage"
 import { stageRuntime } from "@alwith/runtime/stage"
 import { $ } from "bun"
-import { chmodSync, copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs"
-import { join, resolve } from "node:path"
 
 const root = resolve(import.meta.dirname, "..")
 // A fresh project has no bundle icons yet; tauri::generate_context! needs them before the first build.
