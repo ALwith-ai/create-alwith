@@ -1,6 +1,3 @@
-[install]
-linker = "hoisted"
-
 [fmt]
 printWidth = 120
 semi = false
